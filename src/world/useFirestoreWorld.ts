@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 
 import { getFirebaseDb } from '@/lib/firebase';
+import { stripUndefined } from '@/lib/stripUndefined';
 import type {
 	WorldApi,
 	WorldConfig,
@@ -114,14 +115,14 @@ export function useFirestoreWorld(enabled: boolean): WorldApi {
 	const saveConfig = useCallback(async (config: WorldConfig) => {
 		const db = getFirebaseDb();
 		if (!db) throw new Error('Firestore is not configured.');
-		await setDoc(doc(db, ...WORLD_DOC), config, { merge: true });
+		await setDoc(doc(db, ...WORLD_DOC), stripUndefined(config), { merge: true });
 	}, []);
 
 	const saveIsland = useCallback(async (island: WorldIsland) => {
 		const db = getFirebaseDb();
 		if (!db) throw new Error('Firestore is not configured.');
 		const { id, ...rest } = island;
-		await setDoc(doc(db, ...WORLD_DOC, 'islands', id), rest, { merge: true });
+		await setDoc(doc(db, ...WORLD_DOC, 'islands', id), stripUndefined(rest), { merge: true });
 	}, []);
 
 	const deleteIsland = useCallback(async (id: string) => {
@@ -151,7 +152,7 @@ export function useFirestoreWorld(enabled: boolean): WorldApi {
 		const db = getFirebaseDb();
 		if (!db) throw new Error('Firestore is not configured.');
 		const { id, ...rest } = node;
-		await setDoc(doc(db, ...WORLD_DOC, 'nodes', id), rest, { merge: true });
+		await setDoc(doc(db, ...WORLD_DOC, 'nodes', id), stripUndefined(rest), { merge: true });
 	}, []);
 
 	const deleteNode = useCallback(async (id: string) => {
@@ -164,7 +165,9 @@ export function useFirestoreWorld(enabled: boolean): WorldApi {
 		const db = getFirebaseDb();
 		if (!db) throw new Error('Firestore is not configured.');
 		const { id, ...rest } = connection;
-		await setDoc(doc(db, ...WORLD_DOC, 'connections', id), rest, { merge: true });
+		await setDoc(doc(db, ...WORLD_DOC, 'connections', id), stripUndefined(rest), {
+			merge: true,
+		});
 	}, []);
 
 	const deleteConnection = useCallback(async (id: string) => {
@@ -177,29 +180,29 @@ export function useFirestoreWorld(enabled: boolean): WorldApi {
 		const db = getFirebaseDb();
 		if (!db) throw new Error('Firestore is not configured.');
 		const { id, ...rest } = update;
-		await setDoc(doc(db, ...WORLD_DOC, 'updates', id), rest, { merge: true });
+		await setDoc(doc(db, ...WORLD_DOC, 'updates', id), stripUndefined(rest), { merge: true });
 	}, []);
 
 	const importSeed = useCallback(async (seed: WorldSeed) => {
 		const db = getFirebaseDb();
 		if (!db) throw new Error('Firestore is not configured.');
 		const batch = writeBatch(db);
-		batch.set(doc(db, ...WORLD_DOC), seed.config ?? {}, { merge: true });
+		batch.set(doc(db, ...WORLD_DOC), stripUndefined(seed.config ?? {}), { merge: true });
 		seed.islands.forEach((island) => {
 			const { id, ...rest } = island;
-			batch.set(doc(db, ...WORLD_DOC, 'islands', id), rest);
+			batch.set(doc(db, ...WORLD_DOC, 'islands', id), stripUndefined(rest));
 		});
 		seed.nodes.forEach((node) => {
 			const { id, ...rest } = node;
-			batch.set(doc(db, ...WORLD_DOC, 'nodes', id), rest);
+			batch.set(doc(db, ...WORLD_DOC, 'nodes', id), stripUndefined(rest));
 		});
 		seed.connections.forEach((connection) => {
 			const { id, ...rest } = connection;
-			batch.set(doc(db, ...WORLD_DOC, 'connections', id), rest);
+			batch.set(doc(db, ...WORLD_DOC, 'connections', id), stripUndefined(rest));
 		});
 		(seed.updates ?? []).forEach((update) => {
 			const { id, ...rest } = update;
-			batch.set(doc(db, ...WORLD_DOC, 'updates', id), rest);
+			batch.set(doc(db, ...WORLD_DOC, 'updates', id), stripUndefined(rest));
 		});
 		await batch.commit();
 	}, []);
