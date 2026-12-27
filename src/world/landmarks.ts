@@ -53,6 +53,8 @@ export function createLandmark(type: LandmarkType, color?: string): THREE.Group 
 		}
 		case 'workshop': {
 			add(group, new THREE.BoxGeometry(0.9, 0.5, 0.7), mat(tint), [0, 0.25, 0]);
+			add(group, new THREE.BoxGeometry(.18, .32, .04), mat('#6b3d30'), [.2,.16,.36]);
+			add(group, new THREE.BoxGeometry(.3, .16, .04), mat('#fff2b1'), [-.16,.26,.36]);
 			add(group, new THREE.BoxGeometry(1.02, 0.12, 0.82), mat('#8a4b32'), [0, 0.54, 0]);
 			add(group, new THREE.CylinderGeometry(0.07, 0.08, 0.4, 6), mat('#6b4a32'), [0.28, 0.72, -0.12]);
 			break;
@@ -60,6 +62,7 @@ export function createLandmark(type: LandmarkType, color?: string): THREE.Group 
 		case 'rocket': {
 			add(group, new THREE.CylinderGeometry(0.16, 0.18, 0.85, 8), mat('#f4f1ea'), [0, 0.55, 0]);
 			add(group, new THREE.ConeGeometry(0.16, 0.32, 8), mat(tint), [0, 1.12, 0]);
+			add(group, new THREE.SphereGeometry(.085, 10, 8), mat('#456288'), [0,.75,.13]);
 			add(group, new THREE.BoxGeometry(0.08, 0.28, 0.22), mat('#ef6f6c'), [0.18, 0.28, 0]);
 			add(group, new THREE.BoxGeometry(0.08, 0.28, 0.22), mat('#ef6f6c'), [-0.18, 0.28, 0]);
 			add(group, new THREE.CylinderGeometry(0.28, 0.32, 0.08, 8), mat('#8d99ae'), [0, 0.04, 0]);
@@ -80,6 +83,7 @@ export function createLandmark(type: LandmarkType, color?: string): THREE.Group 
 			add(group, new THREE.BoxGeometry(0.78, 0.48, 0.64), mat(tint), [0, 0.24, 0]);
 			add(group, new THREE.ConeGeometry(0.62, 0.4, 4), mat('#b55239'), [0, 0.66, 0]).rotation.y =
 				Math.PI / 4;
+			for (const x of [-.22, .22]) add(group, new THREE.BoxGeometry(.13,.15,.035), mat('#ffe29f'), [x,.25,.32]);
 			add(group, new THREE.BoxGeometry(0.16, 0.22, 0.04), mat('#5c4030'), [0, 0.14, 0.33]);
 			break;
 		}
@@ -123,6 +127,7 @@ export function createLandmark(type: LandmarkType, color?: string): THREE.Group 
 			break;
 		}
 		case 'lighthouse': {
+			add(group, new THREE.CylinderGeometry(.184, .196, .2, 8), mat('#dc5447'), [0,.59,0]);
 			add(group, new THREE.CylinderGeometry(0.16, 0.22, 1.15, 8), mat(tint), [0, 0.58, 0]);
 			add(
 				group,
@@ -140,7 +145,7 @@ export function createLandmark(type: LandmarkType, color?: string): THREE.Group 
 				0.4,
 				0,
 			]);
-			add(group, new THREE.CylinderGeometry(0.05, 0.05, 0.45, 6), mat('#8d99ae'), [0.18, 0.62, 0]).rotation.z =
+			add(group, new THREE.CylinderGeometry(0.09, 0.05, 0.72, 6), mat('#4d6383'), [0.34, 0.82, 0]).rotation.z =
 				-0.7;
 			break;
 		}
@@ -174,9 +179,10 @@ export function createLandmark(type: LandmarkType, color?: string): THREE.Group 
 export function decorateBiome(biome: string, paletteAccent: string): THREE.Group {
 	const group = new THREE.Group();
 	if (biome === 'studio') {
-		add(group, new THREE.BoxGeometry(0.5, 0.7, 0.5), mat('#d9a066'), [-2.1, 0.35, -1.6]);
-		add(group, new THREE.BoxGeometry(0.4, 1.05, 0.4), mat('#c9844a'), [2.0, 0.52, -1.4]);
-		add(group, new THREE.CylinderGeometry(0.08, 0.08, 0.5, 6), mat('#6b4a32'), [1.7, 0.9, 1.6]);
+		for (const x of [-2.25,-1.85]) {
+			add(group, new THREE.BoxGeometry(.38,.38,.38), mat('#cc8446'), [x,.19,-1.4]);
+			add(group, new THREE.BoxGeometry(.08,.4,.4), mat('#fdcb87'), [x,.2,-1.4]);
+		}
 	} else if (biome === 'garden') {
 		tree(group, -2.0, -1.5, 1);
 		tree(group, 2.1, -1.2, 0.85);
@@ -188,20 +194,31 @@ export function decorateBiome(biome: string, paletteAccent: string): THREE.Group
 			[1.8, 0.55, 1.5]
 		);
 	} else if (biome === 'peak') {
-		add(group, new THREE.ConeGeometry(1.1, 1.4, 6), mat('#7f93a3'), [-1.8, 0.7, -1.5]);
-		add(group, new THREE.ConeGeometry(0.4, 0.4, 6), mat('#f4f7fb'), [-1.8, 1.35, -1.5]);
+		add(group, new THREE.ConeGeometry(1.1, 1.4, 6), mat('#7f93a3'), [-.85, 0.53, -2.12]);
+		add(group, new THREE.ConeGeometry(0.4, 0.4, 6), mat('#f4f7fb'), [-.85, 1.18, -2.12]);
 		tree(group, 1.9, 1.5, 0.8);
 	} else if (biome === 'harbor') {
 		add(
 			group,
-			new THREE.CylinderGeometry(1.5, 1.5, 0.08, 16),
+			new THREE.CylinderGeometry(.89, .89, 0.08, 16),
 			mat('#4f8fbf', { metalness: 0.4, roughness: 0.25, transparent: true, opacity: 0.85 }),
-			[1.4, 0.02, 1.3]
+			[.25, .01, 1.97]
 		);
 		add(group, new THREE.BoxGeometry(0.7, 0.12, 0.22), mat('#8a5a32'), [-1.6, 0.08, 1.7]);
 	} else {
 		tree(group, -1.8, 1.4, 0.9);
 		tree(group, 1.7, -1.5, 1);
+	}
+	for (let i = 0; i < 18; i++) {
+		const angle = i * Math.PI / 9;
+		const x = 2.72 * Math.sin(angle);
+		const z = 2.72 * Math.cos(angle);
+		if (i % 4 === 2) tree(group, x, z, .7 + (i % 3) * .21);
+		else if (i % 3 !== 0 && i !== 12) {
+			const rock = add(group, new THREE.DodecahedronGeometry(.12 + (i % 3) * .045),
+				mat(i % 2 === 0 ? paletteAccent : '#f5edcd'), [x, .055, z]);
+			rock.scale.y = .6;
+		}
 	}
 	return group;
 }

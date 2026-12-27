@@ -116,19 +116,11 @@ export interface WorldApi {
 	loading: boolean;
 	empty: boolean;
 	error: string | null;
-	saveConfig: (config: WorldConfig) => Promise<void>;
-	saveIsland: (island: WorldIsland) => Promise<void>;
-	deleteIsland: (id: string) => Promise<void>;
-	saveNode: (node: WorldNode) => Promise<void>;
-	deleteNode: (id: string) => Promise<void>;
-	saveConnection: (connection: WorldConnection) => Promise<void>;
-	deleteConnection: (id: string) => Promise<void>;
-	saveUpdate: (update: WorldUpdate) => Promise<void>;
-	importSeed: (seed: WorldSeed) => Promise<void>;
+	save: (changes: Partial<WorldData>) => Promise<void>;
+	remove: (target: WorldTarget) => Promise<void>;
 }
 
-export type InspectorTarget =
-	| { kind: 'island'; islandId: string }
-	| { kind: 'node'; islandId: string; nodeId: string }
-	| { kind: 'connection'; connectionId: string }
-	| null;
+export type WorldTarget =
+	| { kind: 'island'; id: string }
+	| { kind: 'node'; id: string }
+	| { kind: 'connection'; id: string };

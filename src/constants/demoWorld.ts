@@ -3,7 +3,7 @@ import type { WorldData } from '@/types/world';
 /** Generic fictional preview data for local demo mode only. */
 export const DEMO_WORLD: WorldData = {
 	config: {
-		title: 'Demo World',
+		title: 'Floating Worlds',
 	},
 	islands: [
 		{
