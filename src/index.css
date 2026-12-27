@@ -83,12 +83,18 @@
 		}
 	}
 
-	.site-chrome {
-		position: fixed;
-		top: 14px;
-		right: 14px;
-		z-index: 40;
+	.site-chrome-wrap {
+		position: relative;
 		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		flex: none;
+		padding-top: 0.35rem;
+	}
+
+	.site-chrome {
+		display: flex;
+		justify-content: flex-end;
 		gap: 8px;
 	}
 
@@ -122,15 +128,18 @@
 		height: 12px;
 	}
 
-	.site-toast,
 	.boot-screen {
 		position: fixed;
+		inset: 0;
 		z-index: 50;
+		background: #ffffff;
 	}
 
 	.site-toast {
-		top: 52px;
-		right: 14px;
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		z-index: 50;
 		max-width: 240px;
 		border: 1px solid var(--color-border);
 		background: white;
@@ -140,11 +149,6 @@
 		padding: 8px 10px;
 		border-radius: 10px;
 		cursor: pointer;
-	}
-
-	.boot-screen {
-		inset: 0;
-		background: #ffffff;
 	}
 
 	.world-shell {

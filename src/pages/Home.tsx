@@ -43,20 +43,29 @@ export default function Home({
 					contentVisible ? 'opacity-100' : 'opacity-0'
 				}`}
 			>
-				{contentVisible && (
-					<SiteChrome
-						showWorldButton={showWorldButton}
-						onOpenWorld={onOpenWorld ?? (() => undefined)}
-					/>
-				)}
-				{message && contentVisible && (
-					<button type="button" className="site-toast" onClick={clearMessage}>
-						{message}
-					</button>
-				)}
 				<Container>
 					<main>
-						<Hero />
+						<Hero
+							actions={
+								contentVisible ? (
+									<div className="site-chrome-wrap">
+										<SiteChrome
+											showWorldButton={showWorldButton}
+											onOpenWorld={onOpenWorld ?? (() => undefined)}
+										/>
+										{message && (
+											<button
+												type="button"
+												className="site-toast"
+												onClick={clearMessage}
+											>
+												{message}
+											</button>
+										)}
+									</div>
+								) : null
+							}
+						/>
 						<Experience />
 						<Projects />
 						<About />
