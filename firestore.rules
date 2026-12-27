@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in [
+          'patatojames@gmail.com',
+          'jamesw0462@gmail.com'
+        ];
+    }
+
+    match /worlds/{worldId}/{document=**} {
+      allow read, write: if isOwner();
+    }
+
+    match /worlds/{worldId} {
+      allow read, write: if isOwner();
+    }
+  }
+}
