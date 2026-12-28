@@ -1,118 +1,109 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { addTasks, applyChanges, emptyWorld, moveTask, outline } from '../src/world/worldModel.ts';
+import { readBranch, writeBranch } from '../src/world/normalize.ts';
+import { appearance, landscape } from '../src/world/landscapes.ts';
+import { arrange } from '../src/world/layout.ts';
 
-import {
-	ends,
-	linksFor,
-	makeLink,
-	newProject,
-	resolve,
-	starter,
-	suggestions,
-	tasks,
-	withoutTarget,
-} from '../src/world/worldModel.ts';
-import { landmarkLabels, mapLayout, projectPositions, routeLayout } from '../src/world/layout.ts';
-import type { Place } from '../src/world/worldModel.ts';
-import { parseWorldSeed } from '../src/world/normalize.ts';
+const islands = [
+	{ id: 'a', title: 'Music', order: 1 },
+	{ id: 'b', title: 'Japan trip', order: 2 },
+];
 
-test('the starter is self-contained, with navigable links at both levels', () => {
-	const data = starter();
-	assert.equal(data.islands.length, 3);
-	assert.equal(data.connections.length, 2);
-	for (const link of data.connections) {
-		for (const place of ends(link)) {
-			const { island, node } = resolve(data, place);
-			assert.ok(island && node && node.priorities.length);
-			assert.ok(linksFor(data, place).includes(link));
-			assert.ok(linksFor(data, { kind: 'island', id: island.id }).includes(link));
-		}
-	}
+test('starts empty and permits tasks directly on islands', () => {
+	assert.deepEqual(emptyWorld, { islands: [], tasks: [] });
+	const tasks = addTasks('Buy tickets', 'b');
+	const tree = outline(applyChanges(emptyWorld, { islands, tasks }));
+	assert.equal(tree.count, 1);
+	assert.deepEqual(tree.groups[1].open, tasks);
 });
 
-test('connection edits preserve IDs, retarget endpoints, and prevent reversed duplicates', () => {
-	const data = starter();
-	const link = data.connections[0];
-	const [a, b] = ends(link);
-	assert.throws(() => makeLink(data, b, a, ''), /already connected/);
-	assert.throws(() => makeLink(data, a, a, ''), /different/);
-	const island: Place = { kind: 'island', id: data.islands[1].id };
-	const edited = makeLink(data, a, island, ' updated ', link);
-	assert.equal(edited.id, link.id);
-	assert.equal(edited.toNodeId, undefined);
-	assert.deepEqual(ends(edited), [a, island]);
-	assert.equal(edited.label, 'updated');
-});
-
-test('multiline tasks and mentions create suggestions without auto-linking', () => {
-	const data = starter();
-	const other = newProject(data.islands[0], 'Site (v2)', 1);
-	data.nodes.push(other);
-	const project = data.nodes[0];
-	project.priorities = tasks('1. Check SITE (v2)\r\n- Plan trip\n\n');
+test('only unfinished leaves are actionable and siblings share a path', () => {
+	const tasks = addTasks('Plan\n  Book train\n  Visit\n    Kyoto\n  Pack\nCall Alice', 'b');
+	const tree = outline({ islands, tasks });
 	assert.deepEqual(
-		project.priorities.map((p) => p.text),
-		['Check SITE (v2)', 'Plan trip']
+		tree.groups[1].open.map((t) => t.title),
+		['Call Alice', 'Book train', 'Pack', 'Kyoto']
 	);
-	assert.deepEqual(suggestions(data, project), [other]);
-	assert.equal(data.connections.length, 2);
-	data.connections.push(
-		makeLink(data, { kind: 'node', id: other.id }, { kind: 'node', id: project.id }, '')
+	assert.deepEqual(
+		tree.parents(tasks[3]).map((t) => t.title),
+		['Plan', 'Visit']
 	);
-	assert.deepEqual(suggestions(data, project), []);
+	const done = applyChanges(
+		{ islands, tasks },
+		{ tasks: tree.groups[1].open.map((t) => ({ ...t, completed: true })) }
+	);
+	assert.equal(outline(done).count, 0);
+	assert.equal(outline(applyChanges(done, { tasks: [tasks[3]] })).count, 1);
 });
 
-test('removing a project cleans up its links and updates without removing its island', () => {
-	const data = starter();
-	const [project] = ends(data.connections[0]);
-	data.updates.push({
-		id: 'u',
-		nodeId: project.id,
-		islandId: data.islands[0].id,
-		title: 'Task',
-		body: '',
-		source: 'test',
-		createdAt: '',
-		dismissed: false,
-	});
-	const next = withoutTarget(data, project);
-	assert.equal(next.updates.length, 0);
-	assert.deepEqual(next.connections, [data.connections[1]]);
-	assert.equal(next.islands.length, 3);
-	const after = withoutTarget(next, { kind: 'island', id: data.islands[2].id });
-	assert.equal(after.connections.length, 0);
-	assert.deepEqual(after.nodes, [data.nodes[1]]);
+test('a subtask replaces its parent in the list at any depth', () => {
+	const tasks = addTasks('Root', 'a');
+	for (let i = 0; i < 150; i++) tasks.push(...addTasks('Step ' + i, 'a', tasks.at(-1)!.id));
+	const tree = outline({ islands, tasks });
+	assert.deepEqual(tree.groups[0].open, [tasks.at(-1)]);
+	assert.equal(tree.parents(tasks.at(-1)!).length, 150);
+	const packed = writeBranch(tree.branch(tasks[0]));
+	const restored = readBranch(tasks[0].id, packed);
+	assert.equal(outline({ islands, tasks: restored }).count, 1);
+	assert.equal(restored.at(-1)?.parentId, tasks.at(-2)?.id);
 });
 
-test('the map fits phone and desktop viewports with separate click targets', () => {
-	const data = starter();
-	for (const [width, height] of [
-		[390, 330],
-		[1120, 810],
-	]) {
-		const { w, h, size, slots } = mapLayout(data.islands, data.connections, width, height);
-		assert.equal(w, width);
-		assert.equal(h, height);
-		const route = routeLayout(slots, size, w, h);
-		const a = route(slots[0], slots[1]);
-		const b = route(slots[0], slots[1]);
-		assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 40);
+test('moves a subtree between islands, rejects cycles, deletes only its descendants', () => {
+	const tasks = addTasks('Concert\n  Pack\n    Violin\nPractice', 'a');
+	const [root, pack, violin] = tasks;
+	const tree = outline({ islands, tasks });
+	assert.throws(() => moveTask(tree, root, 'a', violin.id));
+	const moved = applyChanges({ islands, tasks }, { tasks: moveTask(tree, pack, 'b', null) });
+	const after = outline(moved);
+	assert.equal(after.byId.get(violin.id)?.islandId, 'b');
+	assert.deepEqual(
+		after.groups[0].open.map((t) => t.title),
+		['Concert', 'Practice']
+	);
+	assert.deepEqual(
+		after.groups[1].open.map((t) => t.title),
+		['Violin']
+	);
+	const removed = applyChanges(moved, { removeIsland: 'b' });
+	assert.deepEqual(
+		removed.tasks.map((t) => t.title),
+		['Concert', 'Practice']
+	);
+});
+
+test('legacy project documents stay folders and retain original task status and notes', () => {
+	const raw = {
+		islandId: 'a',
+		title: 'Archive',
+		notes: 'Keep',
+		priorities: [
+			{ id: 'p1', text: 'Finished', completed: true },
+			{ id: 'p2', text: 'Next', completed: false, pinned: true },
+		],
+	};
+	const tasks = readBranch('project', raw);
+	const tree = outline({ islands, tasks });
+	assert.equal(tree.count, 1);
+	assert.equal(tree.groups[0].open[0].title, 'Next');
+	const restored = readBranch('project', writeBranch(tree.branch(tasks[0])));
+	assert.deepEqual(restored, tree.branch(tasks[0]));
+	assert.equal(outline({ islands, tasks: restored.slice(0, 1) }).count, 0);
+});
+
+test('generation is stable, follows the name, and respects overrides', () => {
+	assert.equal(landscape(islands[0]).id, 'music');
+	assert.equal(landscape(islands[1]).id, 'grove');
+	assert.equal(landscape({ ...islands[1], inspiration: 'snowy mountain' }).id, 'summit');
+	assert.equal(landscape({ ...islands[1], style: 'coast' }).id, 'coast');
+	assert.deepEqual(appearance(islands[0]), appearance({ ...islands[0] }));
+	assert.notEqual(appearance(islands[0]).seed, appearance({ ...islands[0], id: 'other' }).seed);
+});
+
+test('the shared scene separates islands and expands framing as the world grows', () => {
+	for (const aspect of [0.5, 1, 2]) {
+		const { positions, distance } = arrange(35, aspect);
+		assert.equal(new Set(positions.map((p) => JSON.stringify(p))).size, 35);
+		assert.ok(distance > arrange(1, aspect).distance);
 	}
-	const points = projectPositions(data.nodes);
-	assert.equal(points.length, data.nodes.length);
-	const labels = landmarkLabels(Array(24).fill({ x: 0.5, y: 0.5 }), 290, [20]);
-	assert.ok(labels.some((label) => label.i === 20));
-	for (const label of labels) {
-		assert.ok(label.top >= 0 && label.top <= 1);
-	}
-});
-
-test('legacy world JSON with custom landmarks remains usable', () => {
-	const seed = parseWorldSeed({
-		islands: [{ id: 'a', title: 'A' }],
-		nodes: [{ id: 'n', islandId: 'a', title: 'N', landmarkType: 'house', offset: { x: 0.2, z: 1 } }],
-	});
-	assert.equal(seed.nodes[0].landmarkType, 'house');
-	assert.deepEqual(projectPositions(seed.nodes), [{ x: 0.2, y: 1 }]);
-	assert.throws(() => parseWorldSeed({}), /island/);
 });

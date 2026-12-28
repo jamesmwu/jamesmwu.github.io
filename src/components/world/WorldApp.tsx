@@ -1,638 +1,431 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-	ArrowLeft,
-	ArrowLeftRight,
+	ArrowUp,
 	ArrowUpRight,
+	BookOpen,
+	Music,
+	Castle,
 	Check,
+	ChevronDown,
 	ChevronRight,
-	CircleCheck,
-	Flag,
+	CirclePlus,
+	HardHat,
 	House,
-	Inbox,
-	Layers,
-	Link2,
-	Map,
-	MessageCircle,
+	ListChecks,
 	Mountain,
+	Palmtree,
+	PanelRightClose,
 	Pencil,
 	Plus,
-	Sailboat,
-	Sprout,
-	Star,
-	Upload,
+	Rocket,
+	Telescope,
+	Trees,
+	Wind,
+	X,
 } from 'lucide-react';
-import type {
-	NodeProgress,
-	PriorityItem,
-	WorldApi,
-	WorldIsland,
-	WorldNode,
-	WorldTarget,
-} from '@/types/world';
+import { createId } from '@/lib/ids';
+import type { Changes, Island, Task, WorldApi } from '@/types/world';
+import { addTasks, outline } from '@/world/worldModel';
+import { landscape } from '@/world/landscapes';
 import { WorldCanvas } from '@/world/WorldCanvas';
-import { ends, keyOf, linksFor, resolve, starter, suggestions, tasks } from '@/world/worldModel';
-import { Editor, type EditorMode } from './Editor';
+import { IslandEditor, TaskEditor, DestinationPicker, type Destination } from './Editor';
+import { Sky } from './Sky';
 import './world.css';
 
-interface WorldAppProps {
-	api: WorldApi;
-	demo?: boolean;
-	onOpenPublicSite: () => void;
-}
+const icons = {
+	music: Music,
+	books: BookOpen,
+	coast: Palmtree,
+	city: HardHat,
+	grove: Trees,
+	keep: Castle,
+	dome: Telescope,
+	space: Rocket,
+	summit: Mountain,
+	studio: Wind,
+	cottage: House,
+};
 
-function IslandIcon({ island }: { island: WorldIsland }) {
-	const Icon =
-		island.biome === 'peak'
-			? Mountain
-			: island.biome === 'harbor'
-				? Sailboat
-				: island.biome === 'studio'
-					? House
-					: Sprout;
+function IslandMark({ island }: { island: Island }) {
+	const theme = landscape(island).id;
+	const Icon = icons[theme];
 	return (
-		<span
-			className="island-icon"
-			style={{
-				backgroundColor: `color-mix(in srgb, ${island.color} 26%, white)`,
-				color: `color-mix(in srgb, ${island.color} 60%, #142039)`,
-			}}
-		>
+		<span className={'island-mark ' + theme}>
 			<Icon />
 		</span>
 	);
 }
 
-function count(n: number, singular: string) {
-	return n + ' ' + singular + (n === 1 ? '' : 's');
+function blank(order: number): Island {
+	return { id: createId('island'), title: '', order };
 }
 
-function Goal({ progress }: { progress: NodeProgress }) {
-	if (progress.kind === 'countdown') {
-		if (!progress.date) return null;
-		const date = new Date(progress.date.slice(0, 10) + 'T00:00:00');
-		const days = Math.round((date.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
-		return (
-			<p>
-				{progress.label || 'Due'} · {date.toLocaleDateString()} ·{' '}
-				{days > 0 ? count(days, 'day') + ' left' : days === 0 ? 'Today' : 'Past due'}
-			</p>
-		);
-	}
-	return (
-		<div className="goal">
-			<p>
-				{progress.label || 'Goal'} · {progress.current ?? 0} / {progress.target ?? 1} {progress.unit}
-			</p>
-			<progress value={progress.current ?? 0} max={progress.target || 1} />
-		</div>
-	);
-}
-
-type Page = WorldTarget | 'inbox' | 'tasks' | undefined;
-
-export function WorldApp({ api, demo, onOpenPublicSite }: WorldAppProps) {
+export function WorldApp({
+	api,
+	demo,
+	onOpenPublicSite,
+}: {
+	api: WorldApi;
+	demo?: boolean;
+	onOpenPublicSite: () => void;
+}) {
 	const { data } = api;
-	const [history, navigate] = useState<Page[]>([]);
-	const [editor, edit] = useState<EditorMode>();
-	const [hover, highlight] = useState<WorldTarget>();
-	const [message, notify] = useState('');
+	const tree = useMemo(() => outline(data), [data]);
 	const [busy, setBusy] = useState(false);
-	const [draft, setDraft] = useState('');
+	const [hidden, hide] = useState(false);
+	const [menu, toggle] = useState(false);
+	const [editing, setEditing] = useState<string>();
+	const [draft, setDraft] = useState<Island>();
+	const [initial, setInitial] = useState(() => blank(1));
+	const [focus, setFocus] = useState<{ id: string | null }>({ id: null });
+	const [where, setWhere] = useState<Destination>();
+	const [text, setText] = useState('');
+	const [error, report] = useState('');
+	const [undo, setUndo] = useState<Task>();
+	const input = useRef<HTMLTextAreaElement>(null);
 	const panel = useRef<HTMLElement>(null);
-	const valid = useMemo(
-		() =>
-			history.filter((entry) => {
-				if (typeof entry !== 'object') return true;
-				if (entry.kind === 'connection') return data.connections.some((row) => row.id === entry.id);
-				return !!resolve(data, entry).island;
-			}),
-		[data, history]
-	);
-	const page = valid.at(-1);
-	const target = typeof page === 'object' ? page : undefined;
-	const place = target?.kind === 'connection' ? undefined : target;
-	const { island, node } = resolve(data, place);
-	const link =
-		target?.kind === 'connection' ? data.connections.find((row) => row.id === target.id) : undefined;
-	const projects = data.nodes.filter((n) => n.islandId === island?.id);
-	const updates = data.updates.filter((row) => !row.dismissed);
-	const links = linksFor(data, place);
-	const pending = data.nodes
-		.flatMap((n) => n.priorities.filter((p) => !p.completed).map((task) => ({ task, parent: n })))
-		.sort((a, b) => Number(b.task.pinned) - Number(a.task.pinned));
-	const completed = node?.priorities.filter((task) => task.completed) ?? [];
-	const suggested = node ? suggestions(data, node) : [];
-	const open = useCallback((next?: Page) => {
-		highlight(undefined);
-		navigate((prev) => {
-			if (!next) return [];
-			const last = prev.at(-1);
-			if (typeof last === 'object' && typeof next === 'object' && keyOf(last) === keyOf(next))
-				return prev;
-			return [...prev.slice(-30), next];
+	const scrollToRow = useCallback((key: string) => {
+		requestAnimationFrame(() => {
+			const row = panel.current?.querySelector<HTMLElement>('[data-row="' + CSS.escape(key) + '"]');
+			row?.scrollIntoView({ block: 'nearest' });
 		});
 	}, []);
-	const back = useCallback(() => {
-		highlight(undefined);
-		navigate(valid.slice(0, -1));
-	}, [valid]);
+	const directory = useRef<HTMLDivElement>(null);
+	const first = !data.islands.length;
+	const preview = draft ?? (first ? initial : undefined);
+	const original = data.islands.find((i) => i.id === draft?.id);
+	const editTask = editing ? tree.byId.get(editing) : undefined;
+	const destinationIsland = data.islands.find((i) => i.id === where?.islandId) ?? data.islands[0];
+	const parent = where?.parentId ? tree.byId.get(where.parentId) : undefined;
+	const parentId =
+		parent && !parent.completed && parent.islandId === destinationIsland?.id ? parent.id : null;
+	const [rendered, setRendered] = useState<Island | undefined>(preview);
 	useEffect(() => {
-		panel.current?.scrollTo(0, 0);
-		setDraft('');
-	}, [page]);
-	useEffect(() => {
-		if (!message) return;
-		const timer = window.setTimeout(() => notify(''), 4000);
-		return () => window.clearTimeout(timer);
-	}, [message]);
-	useEffect(() => {
-		function key(event: KeyboardEvent) {
-			if (
-				editor ||
-				event.target instanceof HTMLInputElement ||
-				event.target instanceof HTMLTextAreaElement ||
-				event.altKey ||
-				event.metaKey ||
-				event.ctrlKey
-			)
-				return;
-			if (event.key === 'Escape') back();
-			if (/^[1-9]$/.test(event.key)) {
-				const item = data.islands[Number(event.key) - 1];
-				if (item) open({ kind: 'island', id: item.id });
-			}
+		if (preview === rendered) return;
+		if (preview === undefined || preview.id !== rendered?.id) {
+			setRendered(preview);
+			return;
 		}
-		window.addEventListener('keydown', key);
-		return () => window.removeEventListener('keydown', key);
-	}, [back, data.islands, editor, open]);
+		const timer = window.setTimeout(() => setRendered(preview), 200);
+		return () => clearTimeout(timer);
+	}, [preview, rendered]);
+	const sample = rendered && preview?.id === rendered.id ? rendered : preview;
+	const islands = useMemo(() => (sample ? [sample] : data.islands), [sample, data.islands]);
 
-	async function save(changes: Parameters<WorldApi['save']>[0], clearDraft = false) {
-		if (busy) return;
+	function cancel() {
+		setDraft(undefined);
+		setEditing(undefined);
+		report('');
+	}
+
+	const fly = useCallback(
+		(id: string | null) => {
+			setFocus({ id });
+			toggle(false);
+			if (id) {
+				setWhere({ islandId: id, parentId: null });
+				scrollToRow('island-' + id);
+			}
+		},
+		[scrollToRow]
+	);
+
+	function begin(island?: Island) {
+		cancel();
+		toggle(false);
+		hide(false);
+		setDraft(island ?? blank(Math.max(0, ...data.islands.map((i) => i.order)) + 1));
+	}
+	function compose(destination: Destination) {
+		setEditing(undefined);
+		hide(false);
+		setWhere(destination);
+		requestAnimationFrame(() => input.current?.focus());
+	}
+	useEffect(() => {
+		if (!undo) return;
+		const timer = window.setTimeout(() => setUndo(undefined), 6000);
+		return () => window.clearTimeout(timer);
+	}, [undo]);
+	useEffect(() => {
+		function outside(e: PointerEvent) {
+			if (!directory.current?.contains(e.target as Node)) toggle(false);
+		}
+		function escape(e: KeyboardEvent) {
+			if (e.key !== 'Escape' || busy) return;
+			if (menu) toggle(false);
+			else if (draft || editing) cancel();
+			else if (hidden) hide(false);
+			else setFocus({ id: null });
+		}
+		document.addEventListener('pointerdown', outside);
+		document.addEventListener('keydown', escape);
+		return () => {
+			document.removeEventListener('pointerdown', outside);
+			document.removeEventListener('keydown', escape);
+		};
+	}, [busy, menu, draft, editing, hidden]);
+
+	async function save(changes: Changes) {
+		if (busy) return false;
 		setBusy(true);
+		report('');
+		setUndo(undefined);
 		try {
 			await api.save(changes);
-			if (clearDraft) setDraft('');
-		} catch (err) {
-			notify(err instanceof Error ? err.message : 'Could not save changes.');
+			return true;
+		} catch {
+			report('Couldn’t save. Check your connection and try again.');
+			return false;
 		} finally {
 			setBusy(false);
 		}
 	}
-
-	function interactive(item: WorldTarget) {
-		return {
-			onClick: () => open(item),
-			onMouseEnter: () => highlight(item),
-			onMouseLeave: () => highlight(undefined),
-			onFocus: () => highlight(item),
-			onBlur: () => highlight(undefined),
-		};
-	}
-
-	function taskRow(task: PriorityItem, parent: WorldNode) {
-		function patch(changes: Partial<PriorityItem>) {
-			void save({
-				nodes: [
-					{
-						...parent,
-						priorities: parent.priorities.map((p) => (p.id === task.id ? { ...p, ...changes } : p)),
-					},
-				],
-			});
+	async function submitEditor(changes: Changes) {
+		if (!(await save(changes))) return false;
+		cancel();
+		if (changes.islands) {
+			const created = changes.islands[0];
+			fly(created.id);
+			if (!original) compose({ islandId: created.id, parentId: null });
 		}
-		const parentIsland = data.islands.find((i) => i.id === parent.islandId);
-		return (
-			<div className="task" key={parent.id + ':' + task.id}>
-				<input
-					type="checkbox"
-					checked={task.completed}
-					disabled={busy}
-					aria-label={task.text}
-					onChange={() => patch({ completed: !task.completed })}
-				/>
-				<div className="grow">
-					<button className="task-text" onClick={() => edit({ kind: 'task', task, nodeId: parent.id })}>
-						{task.text}
-					</button>
-					{!node && (
-						<button className="path" onClick={() => open({ kind: 'node', id: parent.id })}>
-							{parentIsland?.title} / {parent.title}
-						</button>
-					)}
-				</div>
-				{!task.completed && (
-					<button
-						className="icon"
-						aria-label={(task.pinned ? 'Unpin ' : 'Pin ') + task.text}
-						disabled={busy}
-						aria-pressed={task.pinned}
-						onClick={() => patch({ pinned: !task.pinned })}
-					>
-						<Star />
-					</button>
-				)}
-			</div>
-		);
+		if (changes.removeIsland) {
+			setInitial(blank(1));
+			fly(null);
+		}
+		return true;
+	}
+	async function complete(task: Task) {
+		if (await save({ tasks: [{ ...task, completed: true }] })) setUndo(task);
 	}
 
-	function connections() {
-		const choices = data.islands.length + data.nodes.length;
-		if (choices < 2 && !links.length) return null;
-		return (
-			<section>
-				<div className="row">
-					<h3>Connections</h3>
-					<button className="text-btn" onClick={() => edit({ kind: 'connect', from: place })}>
-						<Plus />
-						Connect
-					</button>
-				</div>
-				{!links.length && !suggested.length && (
-					<p>Link two islands or projects to show how they relate.</p>
-				)}
-				{links.map((c) => {
-					const [a, b] = ends(c).map((end) => resolve(data, end));
-					const paths = a.node || b.node;
-					return (
-						<button
-							key={c.id}
-							className="entry relation"
-							{...interactive({ kind: 'connection', id: c.id })}
-						>
-							<span className="grow">
-								<strong>
-									{a.title} <ArrowLeftRight /> {b.title}
-								</strong>
-								{paths && !node && (
-									<small>
-										{a.island?.title}
-										{a.island !== b.island && ' ↔ ' + b.island?.title}
-									</small>
-								)}
-								{c.label && <small>{c.label}</small>}
-							</span>
-							<ChevronRight />
-						</button>
-					);
-				})}
-				{suggested.slice(0, 3).map((other) => (
-					<button
-						className="entry"
-						key={other.id}
-						onClick={() => edit({ kind: 'connect', from: place, to: { kind: 'node', id: other.id } })}
-					>
-						<Link2 />
-						<span className="grow">
-							Connect to {other.title}?<small>Referenced in notes or tasks</small>
-						</span>
-						<ChevronRight />
-					</button>
-				))}
-			</section>
-		);
-	}
-
-	function sidebar() {
-		if (page === 'inbox')
-			return (
-				<>
-					<h2>Inbox</h2>
-					{!updates.length && <p>You’re all caught up.</p>}
-					{updates.map((update) => {
-						const project = data.nodes.find((n) => n.id === update.nodeId);
-						const parent = data.islands.find((row) => row.id === update.islandId);
-						return (
-							<article key={update.id}>
-								{parent && (
-									<button
-										className="path"
-										onClick={() =>
-											open(
-												project ? { kind: 'node', id: project.id } : { kind: 'island', id: parent.id }
-											)
-										}
-									>
-										{parent.title}
-										{project && ' / ' + project.title}
-									</button>
-								)}
-								<strong>{update.title}</strong>
-								<p>{update.body}</p>
-								<div className="row">
-									<button
-										disabled={busy}
-										className="text-btn"
-										onClick={() => edit({ kind: 'task', update })}
-									>
-										<Plus />
-										Add as task
-									</button>
-									<button
-										disabled={busy}
-										onClick={() => void save({ updates: [{ ...update, dismissed: true }] })}
-									>
-										Dismiss
-									</button>
-								</div>
-							</article>
-						);
-					})}
-				</>
-			);
-		if (page === 'tasks')
-			return (
-				<>
-					<div className="row">
-						<h2>Open tasks</h2>
-						<button className="text-btn" onClick={() => edit({ kind: 'task' })}>
-							<Plus />
-							Add tasks
-						</button>
-					</div>
-					{!pending.length && <p>No open tasks.</p>}
-					{pending.map(({ task, parent }) => taskRow(task, parent))}
-				</>
-			);
-		if (!target)
-			return (
-				<>
-					<div className="row">
-						<h2>Islands</h2>
-						<button className="text-btn" onClick={() => edit({ kind: 'new-island' })}>
-							<Plus />
-							New island
-						</button>
-					</div>
-					{data.islands.map((row) => {
-						const nodes = data.nodes.filter((n) => n.islandId === row.id);
-						const total = pending.filter(({ parent }) => parent.islandId === row.id).length;
-						return (
-							<button className="entry" key={row.id} {...interactive({ kind: 'island', id: row.id })}>
-								<IslandIcon island={row} />
-								<span className="grow">
-									<strong>{row.title}</strong>
-									<small>
-										{count(nodes.length, 'project')}
-										{total ? ' · ' + count(total, 'open task') : ''}
-									</small>
-								</span>
-								<ChevronRight />
-							</button>
-						);
-					})}
-					{connections()}
-				</>
-			);
-		if (!link && !island)
-			return (
-				<button className="text-btn" onClick={() => open()}>
-					Return to map
-				</button>
-			);
-		return (
-			<>
-				<div className="row">
-					<h2>{link ? 'Connection' : (node?.title ?? island?.title)}</h2>
-					<button
-						className="icon"
-						aria-label={'Edit ' + (link ? 'connection' : node ? 'project' : 'island')}
-						onClick={() => edit({ kind: 'edit', target })}
-					>
-						<Pencil />
-					</button>
-				</div>
-				{link && (
-					<>
-						{link.label && <p>{link.label}</p>}
-						<div className="endpoints">
-							{ends(link).map((end) => {
-								const item = resolve(data, end);
-								return (
-									<button
-										className="entry"
-										disabled={!item.island}
-										key={keyOf(end)}
-										{...interactive(end)}
-									>
-										{item.island && <IslandIcon island={item.island} />}
-										<span className="grow">
-											<strong>{item.title}</strong>
-											<small>{item.node ? item.island?.title + ' / Project' : 'Island'}</small>
-										</span>
-										<ChevronRight />
-									</button>
-								);
-							})}
-						</div>
-					</>
-				)}
-				{island && !node && (
-					<>
-						<div className="row">
-							<h3>Projects</h3>
-							<button
-								className="text-btn"
-								onClick={() => edit({ kind: 'new-project', islandId: island.id })}
-							>
-								<Plus />
-								New project
-							</button>
-						</div>
-						{!projects.length && (
-							<p>Add a project to put its landmark on this island and start tracking tasks.</p>
-						)}
-						{projects.map((project) => {
-							const done = project.priorities.filter((p) => p.completed).length;
-							return (
-								<button
-									className="entry"
-									key={project.id}
-									{...interactive({ kind: 'node', id: project.id })}
-								>
-									<Flag />
-									<span className="grow">
-										<strong>{project.title}</strong>
-										<small>
-											{project.priorities.length
-												? done + ' of ' + project.priorities.length + ' tasks done'
-												: 'No tasks'}
-										</small>
-									</span>
-									<ChevronRight />
-								</button>
-							);
-						})}
-					</>
-				)}
-				{node && (
-					<>
-						{node.notes && <p className="notes">{node.notes}</p>}
-						{node.progress && <Goal progress={node.progress} />}
-						<div className="row">
-							<h3>Tasks</h3>
-							{!!node.priorities.length && (
-								<small>
-									{completed.length} of {node.priorities.length} done
-								</small>
-							)}
-						</div>
-						{!!node.priorities.length && (
-							<progress max={node.priorities.length} value={completed.length} />
-						)}
-						{pending.filter((row) => row.parent.id === node.id).map(({ task }) => taskRow(task, node))}
-						<form
-							className="quick-task"
-							onSubmit={(event) => {
-								event.preventDefault();
-								if (draft.trim())
-									void save(
-										{ nodes: [{ ...node, priorities: [...node.priorities, ...tasks(draft)] }] },
-										true
-									);
-							}}
-						>
-							<textarea
-								aria-label="New tasks"
-								rows={draft.includes('\n') ? 3 : 1}
-								readOnly={busy}
-								placeholder="Add or paste tasks…"
-								value={draft}
-								onChange={(event) => setDraft(event.target.value)}
-								onKeyDown={(event) => {
-									if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-										event.preventDefault();
-										event.currentTarget.form?.requestSubmit();
-									}
-								}}
-							/>
-							<button className="icon" aria-label="Add tasks" disabled={busy || !draft.trim()}>
-								<Plus />
-							</button>
-						</form>
-						{!!completed.length && (
-							<details>
-								<summary>Completed ({completed.length})</summary>
-								{completed.map((task) => taskRow(task, node))}
-							</details>
-						)}
-					</>
-				)}
-				{!link && connections()}
-			</>
-		);
-	}
-
-	if (api.loading) return <div className="world-shell world-loading">Loading world…</div>;
-	const context = [island?.title, node?.title].filter(Boolean).join(' · ') || link?.label || 'Overview';
+	if (api.loading) return <div className="world-loading">Loading islands…</div>;
+	const editorProps = { busy, cancel, save: submitEditor };
+	const panelVisible = !hidden || preview || editTask || api.error;
 	return (
-		<div className="world-shell">
-			<header className="world-header">
-				<button className="brand" onClick={() => open()}>
-					<Layers />
-					<span>{data.config.title || 'Floating Worlds'}</span>
-					{demo && <small>Demo</small>}
-				</button>
-				<nav>
-					{!api.empty && (
-						<>
-							<button aria-label="Inbox" onClick={() => (page === 'inbox' ? back() : open('inbox'))}>
-								<Inbox />
-								<span>Inbox</span>
-								{!!updates.length && <b>{updates.length}</b>}
-							</button>
-							<button aria-label="Ask Grok" onClick={() => edit({ kind: 'ask', context })}>
-								<MessageCircle />
-								<span>Ask Grok</span>
-							</button>
-						</>
-					)}
-					<button aria-label="Public site" onClick={onOpenPublicSite}>
-						<span>Public site</span>
-						<ArrowUpRight />
-					</button>
-				</nav>
-			</header>
-			<div className="sky" aria-hidden="true">
-				<i />
-				<i />
-				<i />
-				<i />
-				<i />
+		<div className={'floating-world' + (panelVisible ? '' : ' expanded')}>
+			<Sky />
+			{!api.error && (
+				<WorldCanvas
+					islands={islands}
+					focus={focus}
+					preview={!!preview}
+					onFocus={(id) => (preview ? setFocus({ id: null }) : fly(id))}
+				/>
+			)}
+			<div className="world-tools" ref={directory}>
+				{!preview && !api.error && (
+					<>
+						<button className="glass island-menu" onClick={() => toggle(!menu)} aria-expanded={menu}>
+							<Mountain /> Islands <ChevronDown />
+						</button>
+						<button className="glass create" onClick={() => begin()}>
+							<Plus /> New island
+						</button>
+						{menu && (
+							<div className="island-directory glass">
+								{data.islands.map((island) => (
+									<div className="fw-line" key={island.id}>
+										<button onClick={() => fly(island.id)}>
+											<IslandMark island={island} />
+											{island.title}
+										</button>
+										<button
+											className="fw-icon"
+											aria-label={'Edit ' + island.title}
+											onClick={() => begin(island)}
+										>
+											<Pencil />
+										</button>
+									</div>
+								))}
+							</div>
+						)}
+					</>
+				)}
+				{demo && <small>Demo</small>}
 			</div>
-			{api.error ? (
-				<div className="welcome">
-					<h2>Couldn’t load your world</h2>
-					<p role="alert">{api.error}</p>
-					<button className="primary" onClick={() => window.location.reload()}>
-						Retry
-					</button>
-				</div>
-			) : api.empty ? (
-				<div className="welcome">
-					<Layers />
-					<h2>Start your world</h2>
-					<p>
-						Each island holds projects and their tasks. Connect projects across islands to see how they
-						fit together.
-					</p>
-					<button className="primary" disabled={busy} onClick={() => void save(starter())}>
-						<Check />
-						Start with Work, Home & Health
-					</button>
-					<button disabled={busy} onClick={() => edit({ kind: 'new-island' })}>
-						<Plus />
-						Create my first island
-					</button>
-					<button className="text-btn" disabled={busy} onClick={() => edit({ kind: 'import' })}>
-						<Upload />
-						Import JSON
-					</button>
-				</div>
-			) : (
-				<>
-					<main className="world-map">
-						<WorldCanvas data={data} target={target} hover={hover} open={open} highlight={highlight} />
-					</main>
-					<aside ref={panel} className="world-panel">
-						{!target && page !== 'inbox' && data.nodes.length > 0 ? (
-							<div className="tabs">
-								<button aria-pressed={!page} onClick={() => open()}>
-									<Map />
-									Map
-								</button>
-								<button aria-pressed={page === 'tasks'} onClick={() => open('tasks')}>
-									<CircleCheck />
-									Tasks {pending.length || ''}
+			<button className="site-return" aria-label="Public site" onClick={onOpenPublicSite}>
+				Public site <ArrowUpRight />
+			</button>
+			{!panelVisible && (
+				<button className="glass reveal" onClick={() => hide(false)}>
+					<ListChecks />
+					Tasks
+				</button>
+			)}
+			{panelVisible && (
+				<aside
+					ref={panel}
+					className={'logbook glass' + (preview || editTask || api.error ? ' editing' : '')}
+				>
+					{api.error ? (
+						<div>
+							<h1>Couldn’t load your islands</h1>
+							<p>{api.error}</p>
+							<button className="fw-primary" onClick={() => window.location.reload()}>
+								Retry
+							</button>
+						</div>
+					) : preview ? (
+						<IslandEditor
+							{...editorProps}
+							key={(first ? 'first-' : 'edit-') + preview.id}
+							first={first}
+							original={original}
+							draft={preview}
+							update={setDraft}
+						/>
+					) : editTask ? (
+						<TaskEditor
+							{...editorProps}
+							task={editTask}
+							tree={tree}
+							split={() => compose({ islandId: editTask.islandId, parentId: editTask.id })}
+						/>
+					) : (
+						<>
+							<div className="fw-line sheet-title">
+								<h1>
+									Tasks <span>{tree.count}</span>
+								</h1>
+								<button
+									aria-label="Hide tasks"
+									title="Hide tasks"
+									className="fw-icon"
+									onClick={() => hide(true)}
+								>
+									<PanelRightClose />
 								</button>
 							</div>
-						) : (
-							page && (
-								<div className="crumbs">
-									<button onClick={back} aria-label="Back">
-										<ArrowLeft />
+							<div className="leaf-list">
+								{!tree.count && (
+									<div className="clear">
+										<Check />
+										<p>{data.tasks.length ? 'All caught up' : 'Add your first task below'}</p>
+									</div>
+								)}
+								{tree.groups.map(({ island, open }) =>
+									!open.length ? null : (
+										<section
+											key={island.id}
+											data-row={'island-' + island.id}
+											data-focus={island.id === focus.id}
+										>
+											<div className="fw-line group-title">
+												<button onClick={() => fly(island.id)}>
+													<IslandMark island={island} />
+													{island.title}
+												</button>
+												<button
+													className="fw-icon"
+													aria-label={'Add task to ' + island.title}
+													title="Add task"
+													onClick={() => compose({ islandId: island.id, parentId: null })}
+												>
+													<Plus />
+												</button>
+											</div>
+											{open.map((task, index) => {
+												const path = tree.parents(task);
+												return (
+													<div key={task.id} data-row={'task-' + task.id}>
+														{path.length > 0 && open[index - 1]?.parentId !== task.parentId && (
+															<div className="ancestry">
+																{path.map((parent, i) => (
+																	<span key={parent.id}>
+																		{i > 0 && <ChevronRight />}
+																		<button onClick={() => setEditing(parent.id)}>{parent.title}</button>
+																	</span>
+																))}
+															</div>
+														)}
+														<div className={path.length ? 'leaf nested' : 'leaf'}>
+															<button
+																className="tick"
+																disabled={busy}
+																aria-label={'Complete ' + task.title}
+																onClick={() => void complete(task)}
+															>
+																<Check />
+															</button>
+															<button className="leaf-name" onClick={() => setEditing(task.id)}>
+																{task.title}
+															</button>
+															<button
+																className="fw-icon split"
+																aria-label={'Add subtask to ' + task.title}
+																title="Add subtask"
+																onClick={() => compose({ islandId: island.id, parentId: task.id })}
+															>
+																<CirclePlus />
+															</button>
+														</div>
+													</div>
+												);
+											})}
+										</section>
+									)
+								)}
+							</div>
+							<form
+								className="composer"
+								onSubmit={async (e) => {
+									e.preventDefault();
+									const tasks = addTasks(text, destinationIsland.id, parentId);
+									if (tasks.length && (await save({ tasks }))) {
+										setText('');
+										scrollToRow('task-' + tasks.at(-1)!.id);
+										input.current?.focus();
+									}
+								}}
+							>
+								<div className="fw-line">
+									<textarea
+										ref={input}
+										aria-label="New task"
+										rows={Math.min(4, text.split('\n').length)}
+										value={text}
+										placeholder={parentId ? 'Add a subtask…' : 'Add a task…'}
+										readOnly={busy}
+										onChange={(e) => setText(e.target.value)}
+										onKeyDown={(e) => {
+											if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+												e.preventDefault();
+												e.currentTarget.form?.requestSubmit();
+											}
+										}}
+									/>
+									<button aria-label="Add task" disabled={!text.trim() || busy}>
+										<ArrowUp />
 									</button>
-									<button onClick={() => open()}>Map</button>
-									{node && island && (
-										<>
-											<ChevronRight />
-											<button onClick={() => open({ kind: 'island', id: island.id })}>
-												{island.title}
-											</button>
-										</>
+								</div>
+								<div className="where">
+									<IslandMark island={destinationIsland} />
+									<DestinationPicker
+										tree={tree}
+										destination={{ islandId: destinationIsland.id, parentId }}
+										select={setWhere}
+									/>
+									{parentId && (
+										<button
+											type="button"
+											aria-label="Back to island"
+											onClick={() => compose({ islandId: destinationIsland.id, parentId: null })}
+										>
+											<X />
+										</button>
 									)}
 								</div>
-							)
-						)}
-						{sidebar()}
-					</aside>
-				</>
+							</form>
+						</>
+					)}
+					{error && <p role="alert">{error}</p>}
+				</aside>
 			)}
-			{editor && (
-				<Editor mode={editor} api={api} close={() => edit(undefined)} open={open} notify={notify} />
-			)}
-			{message && (
-				<div className="world-toast" role="status">
-					{message}
+			{undo && (
+				<div className="undo" role="status">
+					Task completed <button onClick={() => void save({ tasks: [undo] })}>Undo</button>
 				</div>
 			)}
 		</div>

@@ -14,7 +14,7 @@ Open [http://localhost:5173](http://localhost:5173) to view it in your browser.
 The page will reload when you make changes.\
 You may also see any lint errors in the console.
 
-Local world preview (generic demo data only):
+Local world preview (starts empty, changes last until reload):
 
 ```
 npm run dev

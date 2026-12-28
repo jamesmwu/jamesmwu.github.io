@@ -1,224 +1,282 @@
-import * as THREE from 'three';
+import { Sculpture, type Point } from './sculpt';
+import type { appearance } from './landscapes';
 
-import type { LandmarkType } from '@/types/world';
+type Design = ReturnType<typeof appearance>;
+const cream = 0xffefd2,
+	wood = 0x813c2c,
+	ink = 0x273451,
+	gold = 0xffbc45,
+	red = 0xd83c37;
 
-function mat(color: string, extras?: THREE.MeshStandardMaterialParameters) {
-	return new THREE.MeshStandardMaterial({
-		color,
-		roughness: 0.62,
-		metalness: 0.08,
-		...extras,
-	});
+function cottage(b: Sculpture, x: number, z: number, s: number, roof: number) {
+	b.box(wood, x, 0.1 * s, z, 1.85 * s, 0.2 * s, 1.4 * s);
+	b.box(cream, x, 0.64 * s, z, 1.64 * s, 1.08 * s, 1.26 * s);
+	for (const side of [-1, 1]) {
+		b.box(roof, x + side * 0.49 * s, 1.51 * s, z, 1.32 * s, 0.15 * s, 1.62 * s, [0, 0, -side * 0.68]);
+		b.box(wood, x + side * 0.77 * s, 0.65 * s, z + 0.64 * s, 0.09 * s, 1.12 * s, 0.08 * s);
+		b.box(wood, x + side * 0.45 * s, 0.71 * s, z + 0.64 * s, 0.36 * s, 0.44 * s, 0.07 * s);
+		b.box(gold, x + side * 0.45 * s, 0.71 * s, z + 0.68 * s, 0.27 * s, 0.32 * s, 0.03 * s);
+		b.box(wood, x + side * 0.45 * s, 0.71 * s, z + 0.7 * s, 0.035 * s, 0.32 * s, 0.025 * s);
+		b.box(wood, x + side * 0.83 * s, 0.65 * s, z, 0.04 * s, 0.45 * s, 0.54 * s);
+		b.box(gold, x + side * 0.84 * s, 0.65 * s, z, 0.04 * s, 0.35 * s, 0.42 * s);
+		b.triangle(
+			[x - 0.9 * s, 1.15 * s, z + side * 0.63 * s],
+			[x + 0.9 * s, 1.15 * s, z + side * 0.63 * s],
+			[x, 1.91 * s, z + side * 0.63 * s],
+			cream
+		);
+	}
+	b.box(wood, x, 0.47 * s, z + 0.66 * s, 0.35 * s, 0.75 * s, 0.09 * s);
+	b.box(wood, x, 1.36 * s, z + 0.66 * s, 0.21 * s, 0.21 * s, 0.05 * s, [0, 0, 0.785]);
+	b.box(0xb65540, x + 0.56 * s, 1.66 * s, z - 0.26 * s, 0.26 * s, 0.98 * s, 0.27 * s);
+	b.box(cream, x + 0.56 * s, 2.14 * s, z - 0.26 * s, 0.33 * s, 0.13 * s, 0.34 * s);
+	b.box(wood, x, 1.94 * s, z, 0.14 * s, 0.12 * s, 1.68 * s);
 }
 
-function add(
-	group: THREE.Group,
-	geometry: THREE.BufferGeometry,
-	material: THREE.Material,
-	position: [number, number, number],
-	scale?: [number, number, number]
-) {
-	const mesh = new THREE.Mesh(geometry, material);
-	mesh.position.set(...position);
-	if (scale) mesh.scale.set(...scale);
-	mesh.castShadow = true;
-	mesh.receiveShadow = true;
-	group.add(mesh);
-	return mesh;
+function palm(b: Sculpture, x: number, z: number, s: number) {
+	b.pole(0x9a5030, [x, 0, z], [x - 0.24 * s, 1.5 * s, z], 0.125 * s, 0.076 * s);
+	for (let i = 0; i < 9; i++) {
+		const a = i * 2.4;
+		const tip: Point = [
+			x + (0.48 * Math.sin(a) - 0.24) * s,
+			(1.8 - (i % 3) * 0.1) * s,
+			z + 0.48 * Math.cos(a) * s,
+		];
+		const color = [0x0f986f, 0x83c946, 0x42b75e][i % 3];
+		b.pole(color, [x - 0.24 * s, 1.5 * s, z], tip, 0.075 * s, 0.16 * s, 4);
+		b.pole(
+			color,
+			tip,
+			[x + (0.9 * Math.sin(a) - 0.24) * s, (1.52 - (i % 3) * 0.16) * s, z + 0.9 * Math.cos(a) * s],
+			0.16 * s,
+			0.005,
+			4
+		);
+	}
 }
 
-function tree(group: THREE.Group, x: number, z: number, scale = 1) {
-	add(group, new THREE.CylinderGeometry(0.06 * scale, 0.08 * scale, 0.35 * scale, 6), mat('#6b4226'), [
-		x,
-		0.18 * scale,
-		z,
-	]);
-	add(group, new THREE.ConeGeometry(0.28 * scale, 0.55 * scale, 7), mat('#3f8f4d'), [
-		x,
-		0.55 * scale,
-		z,
-	]);
+function tower(b: Sculpture, x: number, z: number, h: number, roof: number) {
+	b.pillar(0xffdfb0, x, h * 0.5, z, 0.45, 0.4, h);
+	b.pillar(wood, x, h, z, 0.49, 0.52, 0.18);
+	b.pillar(roof, x, h + 0.53, z, 0.63, 0.025, 1.08);
+	b.box(ink, x, h - 0.46, z + 0.4, 0.13, 0.36, 0.075);
+	b.pillar(gold, x, h + 1.07, z, 0.072, 0.072, 0.15);
 }
 
-export function createLandmark(type: LandmarkType, color?: string): THREE.Group {
-	const group = new THREE.Group();
-	const tint = color || '#f0c27a';
-
-	switch (type) {
-		case 'tower': {
-			add(group, new THREE.CylinderGeometry(0.22, 0.28, 1.3, 7), mat(tint), [0, 0.65, 0]);
-			add(group, new THREE.ConeGeometry(0.34, 0.38, 7), mat('#ef6f6c'), [0, 1.48, 0]);
-			add(group, new THREE.BoxGeometry(0.18, 0.18, 0.08), mat('#fff4d6'), [0, 0.9, 0.24]);
-			break;
-		}
-		case 'workshop': {
-			add(group, new THREE.BoxGeometry(0.9, 0.5, 0.7), mat(tint), [0, 0.25, 0]);
-			add(group, new THREE.BoxGeometry(.18, .32, .04), mat('#6b3d30'), [.2,.16,.36]);
-			add(group, new THREE.BoxGeometry(.3, .16, .04), mat('#fff2b1'), [-.16,.26,.36]);
-			add(group, new THREE.BoxGeometry(1.02, 0.12, 0.82), mat('#8a4b32'), [0, 0.54, 0]);
-			add(group, new THREE.CylinderGeometry(0.07, 0.08, 0.4, 6), mat('#6b4a32'), [0.28, 0.72, -0.12]);
-			break;
-		}
-		case 'rocket': {
-			add(group, new THREE.CylinderGeometry(0.16, 0.18, 0.85, 8), mat('#f4f1ea'), [0, 0.55, 0]);
-			add(group, new THREE.ConeGeometry(0.16, 0.32, 8), mat(tint), [0, 1.12, 0]);
-			add(group, new THREE.SphereGeometry(.085, 10, 8), mat('#456288'), [0,.75,.13]);
-			add(group, new THREE.BoxGeometry(0.08, 0.28, 0.22), mat('#ef6f6c'), [0.18, 0.28, 0]);
-			add(group, new THREE.BoxGeometry(0.08, 0.28, 0.22), mat('#ef6f6c'), [-0.18, 0.28, 0]);
-			add(group, new THREE.CylinderGeometry(0.28, 0.32, 0.08, 8), mat('#8d99ae'), [0, 0.04, 0]);
-			break;
-		}
-		case 'lantern': {
-			add(group, new THREE.CylinderGeometry(0.04, 0.05, 0.7, 6), mat('#5c4030'), [0, 0.35, 0]);
-			add(
-				group,
-				new THREE.SphereGeometry(0.16, 10, 10),
-				mat(tint, { emissive: tint, emissiveIntensity: 0.85 }),
-				[0, 0.78, 0]
-			);
-			break;
-		}
+// Landmarks share a ground plane with the generated landscape. Return a separate
+// rotor for a mill so that only its blades need to move each frame.
+export function buildLandmark(b: Sculpture, design: Design, rand: () => number) {
+	const { style, accent } = design;
+	switch (style) {
 		case 'cottage':
-		case 'house': {
-			add(group, new THREE.BoxGeometry(0.78, 0.48, 0.64), mat(tint), [0, 0.24, 0]);
-			add(group, new THREE.ConeGeometry(0.62, 0.4, 4), mat('#b55239'), [0, 0.66, 0]).rotation.y =
-				Math.PI / 4;
-			for (const x of [-.22, .22]) add(group, new THREE.BoxGeometry(.13,.15,.035), mat('#ffe29f'), [x,.25,.32]);
-			add(group, new THREE.BoxGeometry(0.16, 0.22, 0.04), mat('#5c4030'), [0, 0.14, 0.33]);
-			break;
-		}
-		case 'tree': {
-			tree(group, 0, 0, 1.15);
-			break;
-		}
-		case 'park': {
-			tree(group, -0.28, 0.1, 0.9);
-			tree(group, 0.3, -0.12, 1.05);
-			add(group, new THREE.CylinderGeometry(0.42, 0.42, 0.06, 10), mat('#6fbf73'), [0, 0.03, 0]);
-			break;
-		}
-		case 'track': {
-			const ring = add(
-				group,
-				new THREE.TorusGeometry(0.55, 0.08, 8, 24),
-				mat(tint),
-				[0, 0.08, 0]
-			);
-			ring.rotation.x = Math.PI / 2;
-			add(group, new THREE.CylinderGeometry(0.38, 0.38, 0.04, 16), mat('#7dbe74'), [0, 0.03, 0]);
-			break;
-		}
-		case 'mountain': {
-			add(group, new THREE.ConeGeometry(0.7, 1.15, 6), mat('#7f93a3'), [0, 0.55, 0]);
-			add(group, new THREE.ConeGeometry(0.28, 0.32, 6), mat('#f4f7fb'), [0, 1.05, 0]);
-			break;
-		}
-		case 'pavilion': {
-			add(group, new THREE.CylinderGeometry(0.5, 0.5, 0.08, 8), mat('#d9c7a3'), [0, 0.04, 0]);
-			for (const [x, z] of [
-				[-0.28, -0.28],
-				[0.28, -0.28],
-				[-0.28, 0.28],
-				[0.28, 0.28],
-			] as const) {
-				add(group, new THREE.CylinderGeometry(0.04, 0.04, 0.55, 6), mat('#8a5a32'), [x, 0.32, z]);
+			cottage(b, -0.38, -0.25, 1.18, accent);
+			for (const side of [-1, 1]) {
+				for (let i = 0; i < 5; i++) b.box(cream, side * (0.8 + 0.32 * i), 0.24, 1.01, 0.105, 0.49, 0.09);
+				b.box(cream, side * 1.44, 0.3, 1.02, 1.48, 0.11, 0.07);
 			}
-			add(group, new THREE.ConeGeometry(0.62, 0.28, 8), mat(tint), [0, 0.72, 0]);
+			break;
+		case 'coast':
+			for (let i = 0; i < 5; i++)
+				b.pillar(
+					i % 2 ? red : cream,
+					-0.64,
+					0.245 + i * 0.49,
+					-0.45,
+					0.61 - i * 0.05,
+					0.56 - i * 0.05,
+					0.49,
+					12
+				);
+			b.pillar(ink, -0.64, 2.48, -0.45, 0.58, 0.58, 0.14, 12);
+			b.pillar(gold, -0.64, 2.8, -0.45, 0.36, 0.36, 0.54);
+			for (let i = 0; i < 6; i++)
+				b.pillar(
+					ink,
+					-0.64 + 0.36 * Math.sin((i * Math.PI) / 3),
+					2.8,
+					-0.45 + 0.36 * Math.cos((i * Math.PI) / 3),
+					0.03,
+					0.03,
+					0.54
+				);
+			b.pillar(red, -0.64, 3.21, -0.45, 0.56, 0.03, 0.42);
+			b.box(wood, -0.64, 0.37, 0.12, 0.35, 0.72, 0.1);
+			for (const y of [1.19, 2.1]) b.stone(ink, -0.64, y, 0.11 - y * 0.078, 0.108, 0.14, 0.06);
+			cottage(b, 0.58, -0.66, 0.6, 0x3187ae);
+			palm(b, 1.88, 0.45, 0.94);
+			palm(b, -1.98, 0.4, 0.69);
+			palm(b, 1.82, -1.1, 0.72);
+			break;
+		case 'summit':
+			for (const [x, z, h] of [
+				[-1, -0.9, 2.26],
+				[0.25, -1.28, 3.35],
+				[1.33, -0.88, 1.84],
+			]) {
+				b.pillar(0x687e9c, x, h * 0.49, z, h * 0.48, 0.02, h, 7);
+				b.pillar(0xfffaff, x, h * 0.816, z, h * 0.188, 0.005, h * 0.37, 7);
+				b.stone(0x8b9ca3, x, 0.28, z + 0.52, 0.78, 0.75, 0.65);
+			}
+			cottage(b, -0.68, 0.76, 0.64, red);
+			b.pillar(wood, 0.25, 3.58, -1.28, 0.03, 0.03, 0.75);
+			b.box(red, 0.51, 3.81, -1.28, 0.54, 0.28, 0.045);
+			break;
+		case 'grove':
+			for (let i = 0; i < 3; i++) {
+				const y = 0.5 + i * 0.91;
+				const r = 1.07 - i * 0.19;
+				b.box(cream, 0, y, -0.66, r * 1.52, 0.99, r * 1.52);
+				for (const s of [-1, 1]) {
+					b.box(red, s * r * 0.66, y, -0.66, r * 0.12, 0.99, r * 1.6);
+					b.box(wood, s * r * 0.3, y, 0.76 * r - 0.65, r * 0.27, 0.56, 0.06);
+				}
+				b.pillar(0x28405b, 0, y + 0.56, -0.66, r * 1.87, r * 0.68, 0.57, 4, [0, Math.PI / 4, 0]);
+				b.pillar(red, 0, y + 0.28, -0.66, r * 1.88, r * 1.88, 0.09, 4, [0, Math.PI / 4, 0]);
+			}
+			b.pillar(gold, 0, 3.35, -0.66, 0.13, 0, 0.79);
+			for (const side of [-1, 1]) b.pillar(red, side * 0.62, 0.78, 1.27, 0.09, 0.075, 1.59);
+			b.box(red, 0, 1.25, 1.27, 1.82, 0.11, 0.14);
+			b.box(ink, 0, 1.62, 1.27, 2.12, 0.15, 0.23);
+			break;
+		case 'music': {
+			b.box(ink, 0, 1.1, -0.56, 3.07, 2.19, 1.13);
+			b.box(wood, 0, 1.86, -0.54, 3.14, 0.15, 1.17);
+			b.box(ink, 0, 2.26, -0.56, 3.24, 0.13, 1.23);
+			b.box(gold, 0, 2.19, -0.56, 3.18, 0.045, 1.18);
+			b.box(ink, 0, 0.86, 0.38, 3.13, 0.19, 1.07);
+			for (let i = 0; i < 14; i++) {
+				b.box(cream, i * 0.21 - 1.37, 1, 0.46, 0.2, 0.12, 0.82);
+				if (![2, 6].includes(i % 7)) b.box(ink, i * 0.21 - 1.265, 1.11, 0.25, 0.122, 0.13, 0.48);
+			}
+			for (const side of [-1, 1]) {
+				b.box(ink, side * 1.46, 0.41, 0.68, 0.15, 0.82, 0.15);
+				b.box(cream, side * 0.29, 1.57, 0.17, 0.55, 0.76, 0.08, [-0.22, 0, 0]);
+				for (let j = 0; j < 5; j++)
+					b.box(wood, side * 0.29, 1.72 - j * 0.086, 0.19 + j * 0.02, 0.38, 0.014, 0.025);
+				const x = side * 0.78,
+					y = side * 0.2 + 2.65;
+				b.stone(gold, x, y, -0.37, 0.24, 0.155, 0.16);
+				b.box(gold, x + 0.18, y + 0.36, -0.37, 0.078, 0.74, 0.08);
+				b.box(gold, x + 0.33, y + 0.68, -0.37, 0.37, 0.12, 0.08, [0, 0, -0.25]);
+			}
 			break;
 		}
-		case 'lighthouse': {
-			add(group, new THREE.CylinderGeometry(.184, .196, .2, 8), mat('#dc5447'), [0,.59,0]);
-			add(group, new THREE.CylinderGeometry(0.16, 0.22, 1.15, 8), mat(tint), [0, 0.58, 0]);
-			add(
-				group,
-				new THREE.CylinderGeometry(0.2, 0.2, 0.18, 8),
-				mat('#ffe08a', { emissive: '#ffcc66', emissiveIntensity: 0.9 }),
-				[0, 1.22, 0]
-			);
-			add(group, new THREE.ConeGeometry(0.24, 0.2, 8), mat('#c44536'), [0, 1.4, 0]);
+		case 'books': {
+			for (let i = 0; i < 4; i++) {
+				const c = [0x427cb5, 0xe27438, 0x1f9386, accent][i];
+				const y = 0.21 + i * 0.45,
+					z = -0.3;
+				const a = i % 2 === 0 ? 0.1 : -0.1;
+				b.box(cream, 0, y, z, 2.55, 0.37, 1.69, [0, a, 0]);
+				for (const side of [-1, 1]) b.box(c, 0, y + 0.19 * side, z, 2.69, 0.067, 1.8, [0, a, 0]);
+				b.box(c, -1.29, y, z + 1.29 * a, 0.13, 0.42, 1.8, [0, a, 0]);
+			}
+			for (const side of [-1, 1]) {
+				b.box(wood, 0.68 * side, 2, -0.37, 1.47, 0.11, 1.76, [0, 0, side * 0.36]);
+				b.box(cream, 0.65 * side, 2.15, -0.37, 1.37, 0.24, 1.66, [0, 0, side * 0.36]);
+				for (let i = 0; i < 6; i++)
+					b.box(0xb38462, 0.61 * side, 2.28, -0.94 + i * 0.2, 0.73, 0.012, 0.046, [0, 0, side * 0.36]);
+			}
+			b.box(red, 0.45, 1.56, 0.65, 0.21, 0.8, 0.06, [0.06, 0, 0]);
 			break;
 		}
-		case 'observatory': {
-			add(group, new THREE.CylinderGeometry(0.38, 0.42, 0.4, 10), mat(tint), [0, 0.2, 0]);
-			add(group, new THREE.SphereGeometry(0.38, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#d9e4f2'), [
-				0,
-				0.4,
-				0,
-			]);
-			add(group, new THREE.CylinderGeometry(0.09, 0.05, 0.72, 6), mat('#4d6383'), [0.34, 0.82, 0]).rotation.z =
-				-0.7;
+		case 'city':
+			for (const [x, z, base] of [
+				[-0.71, -0.69, 2.5],
+				[0.47, -0.84, 3.35],
+				[1.55, -0.49, 1.45],
+				[-1.44, 0.37, 1.3],
+				[0.24, 0.35, 1.06],
+			]) {
+				const h = base + rand() * 0.62;
+				const glass = rand() > 0.5 ? 0x256699 : 0x388594;
+				b.box(glass, x, h / 2, z, 0.84, h, 0.81);
+				b.box(cream, x, h, z, 0.94, 0.16, 0.92);
+				b.box(ink, x, h + 0.14, z, 0.55, 0.19, 0.46);
+				for (let y = 0.34; y < h - 0.1; y += 0.35) {
+					b.box(0x9ee6ea, x, y, z, 0.86, 0.075, 0.83);
+					for (const side of [-1, 1]) {
+						b.box(
+							rand() > 0.52 ? gold : 0x69bdde,
+							x + side * 0.19,
+							y - 0.15,
+							z + 0.41,
+							0.26,
+							0.16,
+							0.025
+						);
+						b.box(cream, x + side * 0.395, h / 2, z + 0.405, 0.07, h, 0.07);
+					}
+				}
+				if (h > 3) b.pillar(accent, x, h + 0.52, z, 0.05, 0.018, 0.85);
+			}
 			break;
-		}
-		case 'flag': {
-			add(group, new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), mat('#5c4030'), [0, 0.45, 0]);
-			add(group, new THREE.BoxGeometry(0.38, 0.22, 0.03), mat(tint), [0.2, 0.75, 0]);
+		case 'dome':
+			b.pillar(cream, -0.18, 0.67, -0.52, 1.33, 1.2, 1.34, 16);
+			b.pillar(ink, -0.18, 1.38, -0.52, 1.39, 1.39, 0.19, 16);
+			b.stone(0x345e9d, -0.18, 1.44, -0.52, 1.32, 1.32, 1.32);
+			b.pole(ink, [0, 1.8, -0.33], [1.47, 3.07, 0.61], 0.25, 0.34);
+			b.pole(gold, [1.29, 2.91, 0.49], [1.49, 3.09, 0.62], 0.385, 0.385);
+			b.pole(0x64ccea, [1.49, 3.09, 0.62], [1.51, 3.11, 0.63], 0.31, 0.31);
+			for (let i = 0; i < 12; i++) {
+				const a = (i * Math.PI) / 6;
+				b.box(
+					i === 0 ? wood : gold,
+					-0.18 + 1.28 * Math.sin(a),
+					0.64,
+					-0.52 + 1.28 * Math.cos(a),
+					0.22,
+					i === 0 ? 1.25 : 0.45,
+					0.07,
+					[0, a, 0]
+				);
+			}
 			break;
-		}
-		case 'crystal':
-		default: {
-			add(
-				group,
-				new THREE.OctahedronGeometry(0.28, 0),
-				mat(tint, { emissive: tint, emissiveIntensity: 0.35, metalness: 0.3 }),
-				[0, 0.38, 0]
-			);
+		case 'space':
+			b.pillar(ink, 0, 0.12, -0.46, 1.38, 1.27, 0.24, 12);
+			b.pillar(cream, 0, 1.88, -0.46, 0.56, 0.5, 2.76, 12);
+			b.pillar(accent, 0, 3.66, -0.46, 0.5, 0.02, 0.81, 12);
+			b.pillar(ink, 0, 0.55, -0.46, 0.6, 0.41, 0.55);
+			b.stone(ink, 0, 2.55, 0.04, 0.31, 0.31, 0.085);
+			b.stone(0x5ceeff, 0, 2.55, 0.105, 0.22, 0.22, 0.06);
+			for (const side of [-1, 1]) {
+				b.pillar(accent, side * 0.65, 1.04, -0.46, 0.31, 0.16, 1.69);
+				b.pillar(cream, side * 0.65, 2.04, -0.46, 0.16, 0, 0.32);
+			}
 			break;
+		case 'keep':
+			b.box(0xfee4c6, 0, 0.92, -0.52, 2.48, 1.85, 1.93);
+			b.box(wood, 0, 0.63, 0.47, 0.74, 1.25, 0.08);
+			for (const s of [-1, 1]) {
+				tower(b, 1.14 * s, 0.44, 1.68, accent);
+				tower(b, 0.81 * s, -1.18, 2.42, accent);
+			}
+			tower(b, 0, -0.34, 3.18, accent);
+			break;
+		case 'studio': {
+			b.pillar(cream, -0.28, 1.09, -0.53, 0.88, 0.58, 2.18, 12);
+			b.pillar(accent, -0.28, 2.47, -0.53, 0.91, 0.08, 0.85, 12);
+			b.box(wood, -0.28, 0.47, 0.29, 0.4, 0.91, 0.1);
+			b.pole(wood, [-0.28, 1.94, -0.55], [-0.28, 1.94, 0.63], 0.12);
+			const sails = new Sculpture();
+			for (let i = 0; i < 4; i++) {
+				const a = (i * Math.PI) / 2;
+				sails.box(wood, Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0, 1.71, 0.085, 0.08, [0, 0, a]);
+				sails.box(
+					cream,
+					Math.cos(a) * 1.14 - Math.sin(a) * 0.17,
+					Math.sin(a) * 1.14 + Math.cos(a) * 0.17,
+					0,
+					1.09,
+					0.3,
+					0.06,
+					[0, 0, a]
+				);
+			}
+			sails.stone(gold, 0, 0, 0.11, 0.19);
+			const rotor = sails.mesh();
+			rotor.position.set(-0.28, 1.94, 0.59);
+			return rotor;
 		}
 	}
-
-	group.traverse((child) => {
-		if (child instanceof THREE.Mesh) {
-			child.castShadow = true;
-			child.receiveShadow = true;
-		}
-	});
-
-	return group;
-}
-
-export function decorateBiome(biome: string, paletteAccent: string): THREE.Group {
-	const group = new THREE.Group();
-	if (biome === 'studio') {
-		for (const x of [-2.25,-1.85]) {
-			add(group, new THREE.BoxGeometry(.38,.38,.38), mat('#cc8446'), [x,.19,-1.4]);
-			add(group, new THREE.BoxGeometry(.08,.4,.4), mat('#fdcb87'), [x,.2,-1.4]);
-		}
-	} else if (biome === 'garden') {
-		tree(group, -2.0, -1.5, 1);
-		tree(group, 2.1, -1.2, 0.85);
-		tree(group, -1.7, 1.8, 0.75);
-		add(
-			group,
-			new THREE.SphereGeometry(0.1, 8, 8),
-			mat(paletteAccent, { emissive: paletteAccent, emissiveIntensity: 0.7 }),
-			[1.8, 0.55, 1.5]
-		);
-	} else if (biome === 'peak') {
-		add(group, new THREE.ConeGeometry(1.1, 1.4, 6), mat('#7f93a3'), [-.85, 0.53, -2.12]);
-		add(group, new THREE.ConeGeometry(0.4, 0.4, 6), mat('#f4f7fb'), [-.85, 1.18, -2.12]);
-		tree(group, 1.9, 1.5, 0.8);
-	} else if (biome === 'harbor') {
-		add(
-			group,
-			new THREE.CylinderGeometry(.89, .89, 0.08, 16),
-			mat('#4f8fbf', { metalness: 0.4, roughness: 0.25, transparent: true, opacity: 0.85 }),
-			[.25, .01, 1.97]
-		);
-		add(group, new THREE.BoxGeometry(0.7, 0.12, 0.22), mat('#8a5a32'), [-1.6, 0.08, 1.7]);
-	} else {
-		tree(group, -1.8, 1.4, 0.9);
-		tree(group, 1.7, -1.5, 1);
-	}
-	for (let i = 0; i < 18; i++) {
-		const angle = i * Math.PI / 9;
-		const x = 2.72 * Math.sin(angle);
-		const z = 2.72 * Math.cos(angle);
-		if (i % 4 === 2) tree(group, x, z, .7 + (i % 3) * .21);
-		else if (i % 3 !== 0 && i !== 12) {
-			const rock = add(group, new THREE.DodecahedronGeometry(.12 + (i % 3) * .045),
-				mat(i % 2 === 0 ? paletteAccent : '#f5edcd'), [x, .055, z]);
-			rock.scale.y = .6;
-		}
-	}
-	return group;
 }

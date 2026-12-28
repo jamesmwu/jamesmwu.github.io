@@ -1,29 +1,21 @@
 import { useEffect, useState } from 'react';
-import { collection, deleteField, doc, onSnapshot, writeBatch } from 'firebase/firestore';
+import { collection, doc, onSnapshot, writeBatch } from 'firebase/firestore';
 
 import { getFirebaseDb } from '@/lib/firebase';
 import { stripUndefined } from '@/lib/stripUndefined';
-import type { WorldApi, WorldData } from '@/types/world';
-import { normalizeConnection, normalizeIsland, normalizeNode, normalizeUpdate } from './normalize';
-import { withoutTarget } from './worldModel';
+import type { WorldApi } from '@/types/world';
+import { readBranch, readIsland, writeBranch } from './normalize';
+import { applyChanges, emptyWorld, outline } from './worldModel';
 
-const EMPTY: WorldData = { config: {}, islands: [], nodes: [], connections: [], updates: [] };
-const WORLD_DOC = ['worlds', 'main'] as const;
-const collections = ['islands', 'nodes', 'connections', 'updates'] as const;
-
-function database() {
-	const db = getFirebaseDb();
-	if (!db) throw new Error('Firestore is not configured.');
-	return db;
-}
+const WORLD = ['worlds', 'main'] as const;
 
 export function useFirestoreWorld(enabled: boolean): WorldApi {
-	const [data, setData] = useState<WorldData>(EMPTY);
+	const [data, setData] = useState(emptyWorld);
 	const [loading, setLoading] = useState(enabled);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		setData(EMPTY);
+		setData(emptyWorld);
 		setError(null);
 		setLoading(enabled);
 		if (!enabled) return;
@@ -34,11 +26,9 @@ export function useFirestoreWorld(enabled: boolean): WorldApi {
 			return;
 		}
 
-		// Never offer the starter template while a collection is still loading.
-		const pending = new Set<keyof WorldData>(['config', ...collections]);
-		function receive(changes: Partial<WorldData>) {
-			setData((prev) => ({ ...prev, ...changes }));
-			for (const key of pending) if (key in changes) pending.delete(key);
+		const pending = new Set(['islands', 'nodes']);
+		function ready(name: string) {
+			pending.delete(name);
 			if (!pending.size) setLoading(false);
 		}
 		function fail(err: Error) {
@@ -47,61 +37,22 @@ export function useFirestoreWorld(enabled: boolean): WorldApi {
 		}
 		const unsubscribers = [
 			onSnapshot(
-				doc(db, ...WORLD_DOC),
+				collection(db, ...WORLD, 'islands'),
 				(snap) => {
-					const raw = snap.data() ?? {};
-					receive({
-						config: {
-							title: typeof raw.title === 'string' ? raw.title : undefined,
-							webhookUrl: typeof raw.webhookUrl === 'string' ? raw.webhookUrl : undefined,
-						},
-					});
+					const islands = snap.docs
+						.map((row) => readIsland(row.id, row.data()))
+						.sort((a, b) => a.order - b.order);
+					setData((prev) => ({ ...prev, islands }));
+					ready('islands');
 				},
 				fail
 			),
 			onSnapshot(
-				collection(db, ...WORLD_DOC, 'islands'),
+				collection(db, ...WORLD, 'nodes'),
 				(snap) => {
-					receive({
-						islands: snap.docs
-							.map((item) => normalizeIsland(item.id, item.data()))
-							.filter((item) => item !== null)
-							.sort((a, b) => a.order - b.order),
-					});
-				},
-				fail
-			),
-			onSnapshot(
-				collection(db, ...WORLD_DOC, 'nodes'),
-				(snap) => {
-					receive({
-						nodes: snap.docs
-							.map((item) => normalizeNode(item.id, item.data()))
-							.filter((item) => item !== null),
-					});
-				},
-				fail
-			),
-			onSnapshot(
-				collection(db, ...WORLD_DOC, 'connections'),
-				(snap) => {
-					receive({
-						connections: snap.docs
-							.map((item) => normalizeConnection(item.id, item.data()))
-							.filter((item) => item !== null),
-					});
-				},
-				fail
-			),
-			onSnapshot(
-				collection(db, ...WORLD_DOC, 'updates'),
-				(snap) => {
-					receive({
-						updates: snap.docs
-							.map((item) => normalizeUpdate(item.id, item.data()))
-							.filter((item) => item !== null)
-							.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-					});
+					const tasks = snap.docs.flatMap((row) => readBranch(row.id, row.data()));
+					setData((prev) => ({ ...prev, tasks }));
+					ready('nodes');
 				},
 				fail
 			),
@@ -112,36 +63,39 @@ export function useFirestoreWorld(enabled: boolean): WorldApi {
 	return {
 		data,
 		loading,
-		empty: !loading && !data.islands.length,
 		error,
 		async save(changes) {
-			const db = database();
+			const db = getFirebaseDb();
+			if (!db) throw new Error('Firestore is not configured.');
 			const batch = writeBatch(db);
-			if (changes.config)
-				batch.set(doc(db, ...WORLD_DOC), stripUndefined(changes.config), { merge: true });
-			for (const key of collections) {
-				changes[key]?.forEach(({ id, ...fields }) => {
-					const ref = doc(db, ...WORLD_DOC, key, id);
-					// Clear obsolete endpoints without replacing unrelated fields from external updates.
-					const values = stripUndefined(fields);
-					if (key === 'connections') {
-						if (!('fromNodeId' in values)) Object.assign(values, { fromNodeId: deleteField() });
-						if (!('toNodeId' in values)) Object.assign(values, { toNodeId: deleteField() });
-					}
-					batch.set(ref, values, { merge: true });
-				});
+			for (const { id, ...fields } of changes.islands ?? []) {
+				batch.set(doc(db, ...WORLD, 'islands', id), stripUndefined(fields), { merge: true });
 			}
-			await batch.commit();
-		},
-		async remove(target) {
-			const db = database();
-			const batch = writeBatch(db);
-			const next = withoutTarget(data, target);
-			for (const key of collections) {
-				const keep = new Set(next[key].map((row) => row.id));
-				for (const row of data[key]) {
-					if (!keep.has(row.id)) batch.delete(doc(db, ...WORLD_DOC, key, row.id));
+			if (changes.removeIsland) batch.delete(doc(db, ...WORLD, 'islands', changes.removeIsland));
+
+			// Moves can affect two roots. Commit both together and leave unrelated documents untouched.
+			const before = outline(data);
+			const after = outline(applyChanges(data, changes));
+			const changed = new Set([
+				...(changes.removeTasks ?? []),
+				...(changes.tasks ?? []).map((t) => t.id),
+			]);
+			const roots = new Set<string>();
+			for (const tree of [before, after]) {
+				for (const id of changed) {
+					const task = tree.byId.get(id);
+					if (task) roots.add((tree.parents(task)[0] ?? task).id);
 				}
+			}
+			if (changes.removeIsland) {
+				for (const task of data.tasks)
+					if (task.islandId === changes.removeIsland && !task.parentId) roots.add(task.id);
+			}
+			for (const id of roots) {
+				const ref = doc(db, ...WORLD, 'nodes', id);
+				const root = after.byId.get(id);
+				if (root && !root.parentId) batch.set(ref, writeBranch(after.branch(root)), { merge: true });
+				else batch.delete(ref);
 			}
 			await batch.commit();
 		},
