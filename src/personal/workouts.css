@@ -1,0 +1,323 @@
+.personal .training {
+	display: grid;
+	grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
+	gap: clamp(36px, 6vw, 86px);
+	align-items: start;
+}
+.personal .calendar {
+	background: white;
+	border: 1px solid var(--line);
+	border-radius: 20px;
+	padding: 20px;
+	position: sticky;
+	top: 24px;
+}
+.personal .calendar h2 {
+	font:
+		550 17px/1.3 Inter,
+		sans-serif;
+	letter-spacing: -0.03em;
+}
+.personal .days {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 5px 1px;
+	margin: 18px 0 12px;
+	text-align: center;
+}
+.personal .days > span {
+	font-size: 12px;
+	color: var(--soft);
+	margin-bottom: 6px;
+}
+.personal .days button {
+	position: relative;
+	aspect-ratio: 1;
+	border-radius: 12px;
+	font-weight: 450;
+	width: 100%;
+}
+.personal .days button:hover {
+	background: var(--wash);
+}
+.personal .days button[aria-current] {
+	box-shadow: inset 0 0 0 1px var(--accent);
+	color: var(--accent);
+}
+.personal .days button[aria-pressed='true'] {
+	background: var(--accent);
+	color: white;
+}
+.personal .days button span {
+	position: absolute;
+	bottom: 10%;
+	display: flex;
+	gap: 2px;
+}
+.personal .calendar i {
+	display: inline-block;
+	border-radius: 50%;
+	width: 6px;
+	height: 6px;
+	background: var(--accent);
+}
+.personal .calendar .running {
+	background: #d56825;
+}
+.personal .days [aria-pressed='true'] i:first-child:not(.running) {
+	background: white;
+}
+.personal .legend,
+.personal .legend span,
+.personal .session-foot,
+.personal .session-head {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+.personal .legend,
+.personal .session-foot {
+	color: var(--soft);
+	font-size: 13px;
+}
+.personal .legend span {
+	gap: 6px;
+}
+.personal .legend button,
+.personal .session-foot button {
+	margin-left: auto;
+	color: var(--accent);
+}
+.personal .month-totals,
+.personal .run-stats {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	font-size: 13px;
+	color: var(--soft);
+	gap: 8px;
+}
+.personal .month-totals {
+	padding-top: 18px;
+	border-top: 1px solid var(--line);
+	text-align: center;
+}
+.personal .month-totals strong,
+.personal .run-stats strong {
+	display: block;
+	color: var(--ink);
+	font-size: 22px;
+	letter-spacing: -0.04em;
+	font-weight: 550;
+}
+.personal .journal-head {
+	padding-bottom: 18px;
+	border-bottom: 1px solid var(--line);
+	min-height: 59px;
+}
+.personal .journal-head h2 {
+	font-size: 28px;
+}
+.personal .journal-head button {
+	color: var(--accent);
+}
+.personal .rest {
+	text-align: center;
+	margin: 44px auto 18px;
+	max-width: 320px;
+}
+.personal .rest img {
+	width: min(75%, 232px);
+	margin: 0 auto 16px;
+}
+.personal .rest p {
+	color: var(--soft);
+	font-size: 14px;
+	line-height: 1.6;
+	margin-top: 8px;
+}
+.personal .session {
+	padding: 24px 0 18px;
+	border-bottom: 1px solid var(--line);
+}
+.personal .session-head > span {
+	display: grid;
+	place-items: center;
+	width: 46px;
+	height: 46px;
+	flex: none;
+	border-radius: 14px;
+	background: var(--wash);
+	color: var(--accent);
+}
+.personal .session-head .run-icon {
+	background: #ffefdf;
+	color: #b14b10;
+}
+.personal .session-head svg {
+	width: 23px;
+	height: 23px;
+}
+.personal .session-head h3 {
+	margin-top: 4px;
+	font:
+		600 19px/1.35 Inter,
+		sans-serif;
+	letter-spacing: -0.03em;
+}
+.personal .session-head button {
+	margin-left: auto;
+}
+.personal .session-head button svg {
+	width: 17px;
+	height: 17px;
+}
+.personal .lift-summary,
+.personal .run-stats {
+	margin: 18px 0 10px;
+}
+.personal .lift-summary > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 14px;
+	padding: 6px 0;
+}
+.personal .lift-summary strong {
+	font-weight: 500;
+}
+.personal .lift-summary > div > span {
+	text-align: right;
+	color: var(--soft);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 4px 12px;
+}
+.personal .session-foot {
+	flex-wrap: wrap;
+	gap: 4px 16px;
+}
+.personal .session-foot a {
+	color: var(--accent);
+	gap: 4px;
+}
+.personal .session-info {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 96px;
+	gap: 12px;
+}
+.personal .exercise {
+	border-block: 1px solid var(--line);
+	padding: 16px 0 4px;
+}
+.personal .exercise + .exercise {
+	border: 0;
+	padding-top: 0;
+}
+.personal .exercise-name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.personal .exercise-name input {
+	font-weight: 550;
+}
+.personal .set-row {
+	display: grid;
+	grid-template-columns: 26px 1.25fr 1fr 1fr 32px;
+	align-items: center;
+	text-align: center;
+	gap: 8px;
+	margin: 8px 0;
+}
+.personal .set-row.labels,
+.personal .set-row small {
+	font-size: 12px;
+	color: var(--soft);
+}
+.personal .set-row.labels {
+	margin-top: 14px;
+}
+.personal .set-row input[type='number'] {
+	text-align: center;
+	padding: 8px 2px;
+	appearance: textfield;
+}
+.personal .set-row input::-webkit-inner-spin-button {
+	appearance: none;
+}
+.personal .set-row .icon-btn {
+	width: 32px;
+}
+.personal .add-exercise,
+.personal .add-set {
+	color: var(--accent);
+	width: 100%;
+}
+.personal .add-exercise {
+	background: var(--wash);
+	border-radius: 9px;
+	min-height: 44px;
+}
+@media (max-width: 780px) {
+	.personal .training {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 32px;
+	}
+	.personal .calendar {
+		position: static;
+		padding: 12px 14px;
+	}
+	.personal .days {
+		margin: 8px 0 4px;
+		row-gap: 1px;
+	}
+	.personal .days button {
+		aspect-ratio: auto;
+		min-height: 40px;
+	}
+	.personal .rest {
+		margin-top: 22px;
+	}
+	.personal .rest img {
+		width: 140px;
+	}
+	.personal .run-stats strong {
+		font-size: 18px;
+	}
+	.personal .month-totals {
+		padding-top: 10px;
+	}
+	.personal .month-totals strong {
+		font-size: 18px;
+	}
+	.personal .set-row {
+		gap: 5px;
+		grid-template-columns: 20px 1.25fr 1fr 1fr 28px;
+	}
+	.personal .set-row.labels,
+	.personal .set-row small {
+		font-size: 11px;
+	}
+}
+
+.personal .calendar-toggle {
+	display: none;
+}
+@media (max-width: 780px) {
+	.personal .calendar h2,
+	.personal .compact :is(.days, .legend) {
+		display: none;
+	}
+	.personal .calendar-toggle {
+		display: inline-flex;
+		font-size: 16px;
+		font-weight: 600;
+	}
+	.personal .calendar-toggle[aria-expanded='true'] svg {
+		transform: rotate(180deg);
+	}
+	.personal .compact .month-totals {
+		margin-top: 8px;
+	}
+}
