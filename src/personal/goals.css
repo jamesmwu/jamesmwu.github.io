@@ -1,29 +1,8 @@
-.personal.goals main {
-	max-width: 960px;
-}
-.personal .goal-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 22px;
-	margin-top: 28px;
-}
-.personal .goal-grid article {
-	display: grid;
-	grid-template-columns: auto 1fr auto;
-	gap: 18px;
-	align-items: center;
-	padding: 24px 24px 12px;
-	background: white;
-	border: 1px solid var(--line);
-	border-radius: 16px;
-}
-.personal .goal-grid .achieved {
-	background: #f3f7f2;
-}
 .personal .progress-dial {
 	display: grid;
 	place-items: center;
-	width: 76px;
+	width: 58px;
+	font-size: 13px;
 	aspect-ratio: 1;
 	position: relative;
 	color: var(--accent);
@@ -45,9 +24,8 @@
 	width: 26px;
 	height: 26px;
 }
-.personal .goal-copy h2 {
-	font-size: 26px;
-	margin-bottom: 7px;
+.personal .goal-copy h3 {
+	font-size: 24px;
 }
 .personal .goal-copy .meta {
 	gap: 4px 14px;
@@ -60,16 +38,14 @@
 	color: #af4517;
 }
 .personal .goal-edit {
-	align-self: start;
-	margin: -9px -10px 0 0;
+	order: 1;
 }
 .personal .goal-actions {
-	grid-column: 1/-1;
+	gap: 16px;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	border-top: 1px solid var(--line);
-	padding-top: 10px;
+
 	color: var(--accent);
 }
 .personal .increment {
@@ -93,20 +69,39 @@
 .personal .amount input[type='number'] {
 	width: 45%;
 }
-@media (max-width: 860px) {
-	.personal .goal-grid {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 14px;
-	}
+
+.personal .goal-grid article {
+	display: grid;
+	align-items: center;
+	grid-template-columns: auto 1fr auto auto;
+	gap: 20px;
+	border: 0;
+	border-bottom: 1px solid var(--line);
+	background: transparent;
+	border-radius: 0;
+	padding: 19px 0;
+}
+.personal .goal-copy .meta:not(:empty) {
+	margin-top: 5px;
+}
+@media (max-width: 720px) {
 	.personal .goal-grid article {
-		padding: 20px 18px 10px;
-		gap: 12px;
+		grid-template-columns: auto 1fr auto;
+		gap: 7px 14px;
+		padding: 16px 0 10px;
 	}
 	.personal .progress-dial {
-		width: 62px;
-		font-size: 13px;
+		width: 50px;
+		font-size: 12px;
 	}
-	.personal .goal-copy h2 {
-		font-size: 23px;
+	.personal .goal-copy h3 {
+		font-size: 21px;
+	}
+	.personal .goal-actions {
+		grid-column: 2/-1;
+		order: 2;
+	}
+	.personal .goal-actions button {
+		font-size: 13px;
 	}
 }

@@ -11,7 +11,7 @@ import type { Item } from './model';
 
 export function useBook<T extends Item>(
 	uid: string,
-	section: 'recipes' | 'workouts' | 'goals',
+	section: 'recipes' | 'workouts' | 'goals' | 'daily',
 ) {
 	// Reuse the deployed owner-only rules and the previous collection paths.
 	const [ref] = useState(() =>

@@ -1,0 +1,272 @@
+.personal .live-layout,
+.personal .run-layout {
+	display: grid;
+	grid-template-columns: minmax(275px, 35%) minmax(0, 1fr);
+	gap: clamp(30px, 5vw, 72px);
+	align-items: start;
+}
+.personal .live-layout aside {
+	position: sticky;
+	top: 24px;
+}
+.personal .live-layout h1 {
+	font-size: clamp(38px, 4.5vw, 52px);
+	margin-bottom: 12px;
+}
+.personal .live-time,
+.personal .live-stats,
+.personal .live-stats span,
+.personal .workout-settings summary {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+}
+.personal .live-time time {
+	font-weight: 600;
+	font-size: 21px;
+	letter-spacing: -0.04em;
+}
+.personal .live-time i {
+	width: 8px;
+	height: 8px;
+	background: #288461;
+	border-radius: 50%;
+}
+.personal .live-time span,
+.personal .log-tip,
+.personal .previous {
+	font-size: 13px;
+	color: var(--soft);
+	line-height: 1.55;
+}
+.personal .workout-settings {
+	margin: 12px 0;
+	border-block: 1px solid var(--line);
+}
+.personal .workout-settings summary {
+	font-size: 14px;
+	font-weight: 500;
+	cursor: pointer;
+	color: var(--accent);
+	list-style: none;
+	min-height: 46px;
+}
+.personal .workout-settings summary::-webkit-details-marker {
+	display: none;
+}
+.personal .workout-settings summary svg {
+	margin-left: auto;
+}
+.personal .workout-settings[open] summary svg {
+	transform: rotate(180deg);
+}
+.personal .workout-settings .fields {
+	padding-bottom: 20px;
+}
+.personal .exercise {
+	border: 1px solid var(--line);
+	padding: 20px;
+	background: white;
+	border-radius: 18px;
+	margin-bottom: 20px;
+}
+.personal .exercise-name {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.personal .exercise-name input:not([type='checkbox']) {
+	padding: 6px 0;
+	border: none;
+	box-shadow: none;
+	border-radius: 0;
+	font-weight: 600;
+	font-size: 20px;
+	letter-spacing: -0.035em;
+}
+.personal .exercise-name input:not([type='checkbox']):focus {
+	box-shadow: 0 2px 0 var(--accent);
+}
+.personal .previous {
+	margin: 2px 0 12px;
+}
+.personal .set-row {
+	display: grid;
+	grid-template-columns: 34px 1fr 1fr 40px;
+	gap: 10px;
+	align-items: center;
+	margin: 10px 0;
+	text-align: center;
+}
+.personal .live .set-row {
+	grid-template-columns: 34px 1fr 1fr 48px 40px;
+}
+.personal .labels {
+	font-size: 13px;
+	color: var(--soft);
+}
+.personal .set-row input[type='number'] {
+	text-align: center;
+	appearance: textfield;
+	font-size: 18px;
+	min-height: 50px;
+	padding: 6px;
+}
+.personal .set-row input::-webkit-inner-spin-button {
+	appearance: none;
+}
+.personal .check-set {
+	color: #51627c;
+	background: #edf1f8;
+	border-radius: 12px;
+	height: 48px;
+}
+.personal .check-set svg {
+	width: 24px;
+	height: 24px;
+	stroke-width: 2.5;
+}
+.personal .logged input[type='number'] {
+	background: #edf6f0;
+	color: #206645;
+	border-color: transparent;
+}
+.personal .logged .check-set {
+	background: #247255;
+	color: white;
+}
+.personal .add-set,
+.personal .add-exercise {
+	background: var(--wash);
+	color: var(--accent);
+	width: 100%;
+	border-radius: 10px;
+	min-height: 46px;
+}
+.personal .add-set {
+	margin-top: 6px;
+	background: #f3f5f9;
+}
+.personal .add-exercise {
+	min-height: 52px;
+}
+.personal .discard {
+	margin: 22px auto;
+	display: flex;
+	color: #95584b;
+	font-size: 13px;
+}
+.personal .workout-actions {
+	display: block;
+	background: var(--paper);
+	box-shadow: 0 -16px 18px var(--paper);
+}
+.personal .workout-actions .spread > p {
+	margin-right: auto;
+	font-size: 14px;
+}
+.personal .workout-actions .spread {
+	gap: 18px;
+}
+.personal .live-stats {
+	gap: 22px;
+	color: var(--soft);
+	font-size: 14px;
+}
+.personal .live-stats strong {
+	font-weight: 600;
+	color: var(--ink);
+	font-size: 17px;
+}
+.personal .workout-actions .primary {
+	min-width: 124px;
+	min-height: 48px;
+}
+.personal .run-layout {
+	grid-template-columns: 1fr 1fr;
+}
+.personal .run-figures {
+	background: var(--wash);
+	padding: 24px;
+	border-radius: 18px;
+}
+.personal .run-figures strong {
+	font-size: 23px;
+	display: block;
+}
+@media (max-width: 820px) {
+	.personal .live-layout,
+	.personal .run-layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+	}
+	.personal .live-layout aside {
+		position: static;
+	}
+	.personal .live-layout h1 {
+		font-size: 33px;
+		margin-bottom: 5px;
+	}
+	.personal .workout-settings {
+		margin: 8px 0;
+	}
+	.personal .exercise {
+		padding: 12px;
+		margin-inline: -5px;
+		margin-bottom: 14px;
+	}
+	.personal .set-row {
+		grid-template-columns: 22px 1fr 1fr 28px;
+		gap: 6px;
+	}
+	.personal .set-row .icon-btn {
+		width: 28px;
+	}
+	.personal .live .set-row {
+		grid-template-columns: 22px 1fr 1fr 46px 28px;
+	}
+	.personal .set-row.labels {
+		font-size: 12px;
+		margin: 5px 0;
+	}
+	.personal .live-stats {
+		gap: 12px;
+	}
+	.personal .live-stats span {
+		gap: 4px;
+	}
+	.personal .live-stats span:last-child:not(:nth-child(2)) {
+		display: none;
+	}
+	.personal .workout-actions .spread {
+		gap: 10px;
+	}
+	.personal .workout-actions .primary {
+		min-width: 100px;
+		font-size: 15px;
+	}
+	.personal .workout-actions .spread:has(p) {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+	.personal .workout-actions .spread p {
+		width: 100%;
+	}
+	.personal .workout-actions {
+		padding-top: 10px;
+	}
+	.personal .session-page fieldset {
+		padding-bottom: 0;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.personal .exercise {
+		animation: paper-in 0.23s ease-out;
+	}
+	.personal .set-row input,
+	.personal .check-set {
+		transition:
+			background-color 0.2s,
+			color 0.2s;
+	}
+}

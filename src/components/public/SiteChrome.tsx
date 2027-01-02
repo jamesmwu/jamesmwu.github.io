@@ -30,11 +30,9 @@ export function SiteChrome() {
 		<div className="site-chrome">
 			{isOwner ? (
 				<>
-					{!location.hash.match(/^#(recipes|workouts|goals)$/) && (
-						<a className="site-chrome-btn" href="#recipes">
-							Personal
-						</a>
-					)}
+					<a className="site-chrome-btn" href="#personal">
+						Personal
+					</a>
 					<button
 						type="button"
 						className="site-chrome-btn muted"

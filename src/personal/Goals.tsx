@@ -2,16 +2,17 @@ import { useBook } from './useBook';
 import { useState } from 'react';
 import {
 	CalendarDays,
+	Plus,
+	ChevronDown,
 	Check,
 	Flag,
 	Goal as Target,
 	Pencil,
-	Plus,
 	RotateCcw,
 } from 'lucide-react';
 import { dateLabel, localDay, progressOf, type Goal } from './model';
-import { Heading, Editor, Status } from './Shared';
-import summit from './art/summit.svg';
+import { Editor, Status } from './Shared';
+
 import './goals.css';
 
 function Ring({ goal }: { goal: Goal }) {
@@ -77,7 +78,7 @@ export default function Goals({ uid }: { uid: string }) {
 	const { items, loading, error, busy, save, clearError, create } =
 		useBook<Goal>(uid, 'goals');
 	const [draft, setDraft] = useState<Goal>();
-	const [completed, setCompleted] = useState(false);
+	const [expanded, setExpanded] = useState(false);
 	const [measured, setMeasured] = useState(false);
 	const [updating, setUpdating] = useState(false);
 	if (loading) return <Status error={error} />;
@@ -85,11 +86,7 @@ export default function Goals({ uid }: { uid: string }) {
 	const active = items
 		.filter((i) => !i.done)
 		.sort((a, b) => (a.due || 'z').localeCompare(b.due || 'z'));
-	const shown = completed
-		? achieved.sort((a, b) =>
-				(b.finished || '').localeCompare(a.finished || ''),
-			)
-		: active;
+	achieved.sort((a, b) => (b.finished || '').localeCompare(a.finished || ''));
 	const existing = items.some((item) => item.id === draft?.id);
 	function open(goal: Goal, update = false) {
 		clearError();
@@ -110,113 +107,106 @@ export default function Goals({ uid }: { uid: string }) {
 			? progressOf(draft, draft.progress || 0)
 			: { ...draft, target: 0, progress: 0, unit: '' };
 		if (await save(goal, remove)) {
-			if (!remove) setCompleted(!!goal.done);
+			if (!remove && goal.done) setExpanded(true);
 			close();
 		}
 	}
 	async function record(item: Goal, value: number) {
 		const changed = progressOf(item, value);
-		if ((await save(changed)) && changed.done !== item.done)
-			setCompleted(!!changed.done);
+		if ((await save(changed)) && changed.done) setExpanded(true);
+	}
+	function goalRow(g: Goal) {
+		return (
+			<article key={g.id} className={g.done ? 'achieved' : ''}>
+				<Ring goal={g} />
+				<div className="goal-copy">
+					<h3>{g.title}</h3>
+					<div className="meta">
+						{!!g.target && (
+							<span>
+								<strong>
+									{g.progress || 0} / {g.target}
+								</strong>{' '}
+								{g.unit}
+							</span>
+						)}
+						<When goal={g} />
+					</div>
+				</div>
+				<button
+					className="icon-btn goal-edit"
+					aria-label={'Edit ' + g.title}
+					disabled={busy}
+					onClick={() => open(g)}
+				>
+					<Pencil />
+				</button>
+				<div className="goal-actions">
+					{g.done ? (
+						<button
+							onClick={() =>
+								g.target ? open({ ...g, progress: 0 }, true) : record(g, 0)
+							}
+							disabled={busy}
+						>
+							<RotateCcw />
+							Reopen
+						</button>
+					) : g.target ? (
+						<>
+							<button onClick={() => open(g, true)} disabled={busy}>
+								Update progress
+							</button>
+							<button
+								disabled={busy}
+								className="increment"
+								aria-label={'Add one to ' + g.title}
+								onClick={() => record(g, (g.progress || 0) + 1)}
+							>
+								<Plus />1
+							</button>
+						</>
+					) : (
+						<button disabled={busy} onClick={() => record(g, 1)}>
+							<Check />
+							Mark achieved
+						</button>
+					)}
+				</div>
+			</article>
+		);
 	}
 	return (
-		<>
-			<Heading
-				title="Goals"
-				action="New goal"
-				add={() => open({ ...create(), done: false })}
-				art={items.length ? undefined : summit}
-			>
-				{!items.length && (
-					<p>
-						Set a target and record your progress, or mark a goal complete when
-						you get there.
-					</p>
-				)}
-			</Heading>
-			{!!items.length && (
+		<section className="home-goals" aria-labelledby="goals-title">
+			<div className="spread">
+				<h2 id="goals-title">Goals</h2>
+				<button
+					className="new-goal"
+					onClick={() => open({ ...create(), done: false })}
+				>
+					<Plus />
+					New goal
+				</button>
+			</div>
+			<div className="goal-grid">{active.map(goalRow)}</div>
+			{!active.length && (
+				<p className="goals-empty">
+					{achieved.length
+						? 'All caught up.'
+						: 'Add a goal to keep it in sight.'}
+				</p>
+			)}
+			{achieved.length > 0 && (
 				<>
-					<div className="filters">
-						<button
-							aria-pressed={!completed}
-							onClick={() => setCompleted(false)}
-						>
-							In progress <span>{active.length}</span>
-						</button>
-						<button aria-pressed={completed} onClick={() => setCompleted(true)}>
-							Achieved <span>{achieved.length}</span>
-						</button>
-					</div>
-					<div className="goal-grid">
-						{shown.map((g) => (
-							<article key={g.id} className={g.done ? 'achieved' : ''}>
-								<Ring goal={g} />
-								<div className="goal-copy">
-									<h2>{g.title}</h2>
-									<div className="meta">
-										{!!g.target && (
-											<span>
-												<strong>
-													{g.progress || 0} / {g.target}
-												</strong>{' '}
-												{g.unit}
-											</span>
-										)}
-										<When goal={g} />
-									</div>
-								</div>
-								<button
-									className="icon-btn goal-edit"
-									aria-label={'Edit ' + g.title}
-									disabled={busy}
-									onClick={() => open(g)}
-								>
-									<Pencil />
-								</button>
-								<div className="goal-actions">
-									{g.done ? (
-										<button
-											onClick={() =>
-												g.target
-													? open({ ...g, progress: 0 }, true)
-													: record(g, 0)
-											}
-											disabled={busy}
-										>
-											<RotateCcw />
-											Reopen
-										</button>
-									) : g.target ? (
-										<>
-											<button onClick={() => open(g, true)} disabled={busy}>
-												Update progress
-											</button>
-											<button
-												disabled={busy}
-												className="increment"
-												aria-label={'Add one to ' + g.title}
-												onClick={() => record(g, (g.progress || 0) + 1)}
-											>
-												<Plus />1
-											</button>
-										</>
-									) : (
-										<button disabled={busy} onClick={() => record(g, 1)}>
-											<Check />
-											Mark achieved
-										</button>
-									)}
-								</div>
-							</article>
-						))}
-					</div>
-					{!shown.length && (
-						<p className="status">
-							{completed
-								? 'Completed goals will appear here.'
-								: 'No goals in progress.'}
-						</p>
-					)}
+					<button
+						className="achievements"
+						aria-expanded={expanded}
+						onClick={() => setExpanded(!expanded)}
+					>
+						<ChevronDown />
+						Achieved ({achieved.length})
+					</button>
+					{expanded && <div className="goal-grid">{achieved.map(goalRow)}</div>}
 				</>
 			)}
 			{error && !draft && <p role="alert">{error}</p>}
@@ -332,6 +322,6 @@ export default function Goals({ uid }: { uid: string }) {
 					)}
 				</Editor>
 			)}
-		</>
+		</section>
 	);
 }

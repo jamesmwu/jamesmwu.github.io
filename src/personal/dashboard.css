@@ -1,0 +1,235 @@
+.personal.dashboard {
+	--accent: #205c49;
+	--wash: #e6f0e9;
+}
+.personal.dashboard main {
+	padding-top: 0;
+}
+.personal .horizon {
+	height: clamp(188px, 24vw, 255px);
+	position: relative;
+	display: flex;
+	align-items: center;
+	overflow: hidden;
+}
+.personal .horizon img {
+	position: absolute;
+	bottom: 0;
+	right: 0;
+	width: 61%;
+	pointer-events: none;
+}
+.personal .horizon div {
+	position: relative;
+	padding-bottom: 12px;
+}
+.personal .horizon p {
+	color: var(--accent);
+	font: 500 12px var(--font-mono);
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	margin-bottom: 16px;
+}
+.personal .horizon h1 {
+	font-size: clamp(38px, 4.5vw, 58px);
+	letter-spacing: -0.055em;
+}
+.personal .destinations {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 22px;
+	margin: 24px 0 40px;
+}
+.personal .destinations section {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	border-radius: 20px;
+	padding: 26px 28px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-height: 176px;
+	background: var(--wash);
+}
+.personal .training-door {
+	--wash: #e7eef9;
+	--accent: #214d9e;
+}
+.personal .book-door {
+	--wash: #f9eadc;
+	--accent: #a24328;
+}
+.personal .destinations img {
+	position: absolute;
+	width: 41%;
+	right: 3%;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: -1;
+}
+.personal .destinations h2 a {
+	font: 500 clamp(28px, 3vw, 36px)/1.2 var(--serif);
+	letter-spacing: -0.045em;
+	color: var(--ink);
+}
+.personal .destinations h2 a:after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+.personal .destinations h2 svg {
+	margin-top: -5px;
+	color: var(--accent);
+	width: 22px;
+	height: 22px;
+}
+.personal .destinations p,
+.personal .resume-link {
+	color: #214d9e;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	margin-bottom: 12px;
+}
+.personal :is(.training-door, .resume-link) i {
+	background: #2855ac;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+}
+.personal .resume-link {
+	margin: 0 0 0 auto;
+}
+.personal .quick {
+	border-radius: 50px;
+	position: relative;
+	color: var(--accent);
+	background: #ffffffc9;
+	padding: 0 16px;
+	margin-top: auto;
+}
+.personal .quick:hover {
+	color: white;
+	background: var(--accent);
+}
+.personal .quick svg {
+	width: 16px;
+	height: 16px;
+}
+.personal .home-goals {
+	padding-bottom: 32px;
+}
+.personal .home-goals .spread {
+	border-bottom: 1px solid var(--line);
+	padding-bottom: 12px;
+}
+.personal .home-goals h2 {
+	font-size: 36px;
+}
+.personal .new-goal,
+.personal .achievements {
+	color: var(--accent);
+}
+.personal .goals-empty {
+	padding: 22px 0;
+	color: var(--soft);
+}
+.personal .achievements {
+	margin-top: 14px;
+}
+.personal .achievements[aria-expanded='true'] svg {
+	transform: rotate(180deg);
+}
+@media (min-width: 721px) and (max-width: 970px) {
+	.personal .destinations section {
+		padding: 18px;
+		min-height: 160px;
+	}
+	.personal .destinations img {
+		width: 35%;
+		bottom: 6%;
+		top: auto;
+		transform: none;
+	}
+}
+@media (max-width: 720px) {
+	.personal .horizon {
+		height: 185px;
+		align-items: flex-start;
+		padding-top: 26px;
+	}
+	.personal .horizon h1 {
+		font-size: clamp(29px, 7vw, 39px);
+	}
+	.personal .horizon p {
+		font-size: 10px;
+		margin-bottom: 9px;
+	}
+	.personal .horizon img {
+		width: min(85%, 358px);
+		right: 0;
+		bottom: -9px;
+	}
+	.personal .destinations {
+		gap: 12px;
+		margin: 14px 0 28px;
+	}
+	.personal .destinations section {
+		padding: 12px 8px;
+		align-items: center;
+		min-height: 194px;
+		border-radius: 15px;
+	}
+	.personal .destinations img {
+		width: 100%;
+		height: 76px;
+		object-fit: contain;
+		position: static;
+		transform: none;
+		margin: 0 auto 6px;
+	}
+	.personal .destinations h2 a {
+		font-size: clamp(20px, 5.25vw, 27px);
+		gap: 4px;
+	}
+	.personal .destinations h2 svg {
+		width: 15px;
+		height: 15px;
+	}
+	.personal .quick {
+		font-size: 13px;
+		gap: 5px;
+		padding: 0 12px;
+	}
+	.personal .quick svg {
+		width: 14px;
+	}
+	.personal .home-goals h2 {
+		font-size: 30px;
+	}
+	.personal .destinations p {
+		font-size: 12px;
+	}
+	.personal .resume-link {
+		font-size: 12px;
+	}
+}
+@media (max-width: 385px) {
+	.personal .destinations h2 a {
+		font-size: 19px;
+	}
+	.personal .quick {
+		font-size: 12px;
+		padding: 0 8px;
+	}
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 971px) {
+	.personal .destinations img {
+		transition: transform 0.35s ease-out;
+	}
+	.personal .destinations section:hover img {
+		transform: translateY(-53%) rotate(-3deg);
+	}
+}

@@ -1,0 +1,210 @@
+.personal .fitness-head a {
+	margin-left: auto;
+	margin-right: 10px;
+	color: var(--accent);
+}
+.personal .daily {
+	margin-bottom: 38px;
+}
+.personal .daily h2 {
+	margin-bottom: 14px;
+	font-size: 28px;
+}
+.personal .metrics,
+.personal .daily-editor {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+	align-items: start;
+}
+.personal .metrics > div {
+	position: relative;
+	background: white;
+	border: 1px solid var(--line);
+	border-radius: 18px;
+	padding: 20px 24px 12px;
+}
+.personal .metrics h3 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font:
+		500 14px/1.5 Inter,
+		sans-serif;
+	color: var(--soft);
+	letter-spacing: 0;
+}
+.personal .metrics strong {
+	display: block;
+	margin: 10px 0;
+	font-size: 32px;
+	letter-spacing: -0.05em;
+	font-weight: 550;
+}
+.personal .metrics strong small {
+	font-size: 15px;
+	color: var(--soft);
+	letter-spacing: 0;
+}
+.personal .metrics figure {
+	position: absolute;
+	right: 20px;
+	top: 24px;
+	width: 42%;
+	color: var(--accent);
+}
+.personal .metrics figure svg {
+	width: 100%;
+	height: auto;
+}
+.personal .metrics figcaption {
+	color: var(--soft);
+	font-size: 11px;
+	text-align: right;
+}
+.personal .metric-actions,
+.personal .metrics .meal-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	color: var(--accent);
+	gap: 8px;
+}
+.personal .metric-actions span {
+	font-size: 12px;
+	color: var(--soft);
+}
+.personal .meal-row {
+	border-top: 1px solid var(--line);
+	text-align: left;
+}
+.personal .meal-row span {
+	flex: none;
+}
+.personal .transfer {
+	background: var(--wash);
+	border-radius: 16px;
+	padding: 12px 20px;
+}
+.personal .transfer summary {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	cursor: pointer;
+	min-height: 44px;
+	color: var(--accent);
+	font-weight: 550;
+}
+.personal .transfer svg:last-child {
+	margin-left: auto;
+}
+.personal .transfer p,
+.personal .transfer li {
+	font-size: 14px;
+	line-height: 1.6;
+	margin: 12px 0;
+}
+.personal .transfer ol {
+	padding-left: 18px;
+	list-style: decimal;
+}
+.personal .transfer code {
+	font-size: 13px;
+}
+.personal .transfer-actions {
+	display: flex;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+.personal .transfer-actions :is(a, button) {
+	background: white;
+	color: var(--accent);
+	padding: 0 12px;
+	border-radius: 10px;
+}
+@media (max-width: 720px) {
+	.personal .fitness-head {
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	.personal .fitness-head a {
+		margin-right: 0;
+		font-size: 13px;
+		gap: 4px;
+	}
+	.personal .metrics {
+		gap: 10px;
+	}
+	.personal .metrics > div {
+		padding: 12px 12px 6px;
+		border-radius: 14px;
+	}
+	.personal .metrics h3 {
+		font-size: 12px;
+		gap: 5px;
+	}
+	.personal .metrics strong {
+		font-size: 26px;
+		margin: 8px 0;
+	}
+	.personal .metric-actions {
+		flex-wrap: wrap;
+		gap: 0;
+	}
+	.personal .metric-actions a,
+	.personal .metric-actions button {
+		gap: 3px;
+		font-size: 13px;
+	}
+	.personal .metrics figure {
+		position: static;
+		width: 100%;
+	}
+	.personal .daily-editor {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.personal .metrics .meal-row {
+		font-size: 12px;
+		flex-wrap: wrap;
+		padding: 6px 0;
+	}
+	.personal .daily {
+		margin-bottom: 22px;
+	}
+	.personal .transfer {
+		padding: 10px 14px;
+	}
+}
+.personal .photo-share {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	flex-wrap: wrap;
+	margin-bottom: 12px;
+}
+.personal .photo-share label {
+	cursor: pointer;
+	min-height: 44px;
+	position: relative;
+	border: 1px dashed var(--accent);
+	justify-content: center;
+	padding: 6px 12px;
+	border-radius: 10px;
+	color: var(--accent);
+}
+.personal .photo-share input[type='file'] {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	height: 100%;
+	cursor: pointer;
+}
+.personal .photo-share label:focus-within {
+	outline: 2px solid var(--accent);
+}
+.personal .photo-share button {
+	background: var(--accent);
+	color: white;
+	padding: 0 14px;
+	border-radius: 10px;
+}

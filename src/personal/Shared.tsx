@@ -39,10 +39,10 @@ type ModalProps = {
 	title: string;
 	onClose: () => void;
 	children: ReactNode;
-	wide?: boolean;
+	page?: boolean;
 	busy?: boolean;
 };
-export function Modal({ title, onClose, children, wide, busy }: ModalProps) {
+function Modal({ title, onClose, children, busy }: ModalProps) {
 	const ref = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		const dialog = ref.current!;
@@ -51,7 +51,6 @@ export function Modal({ title, onClose, children, wide, busy }: ModalProps) {
 	}, []);
 	return (
 		<dialog
-			className={wide ? 'wide' : ''}
 			ref={ref}
 			onCancel={(e) => {
 				e.preventDefault();
@@ -82,6 +81,7 @@ export function Editor({
 	submit,
 	busy,
 	error,
+	page,
 	children,
 	...props
 }: ModalProps & {
@@ -91,59 +91,67 @@ export function Editor({
 	error: string;
 }) {
 	const [confirm, setConfirm] = useState(false);
-	return (
+	const form = (
+		<form
+			onSubmit={(e) => {
+				e.preventDefault();
+				if (!confirm) onSave();
+			}}
+		>
+			<fieldset disabled={busy || confirm}>{children}</fieldset>
+			{error && <p role="alert">{error}</p>}
+			<footer>
+				{confirm ? (
+					<>
+						<strong>Delete permanently?</strong>
+						<button
+							type="button"
+							onClick={() => setConfirm(false)}
+							disabled={busy}
+						>
+							Keep
+						</button>
+						<button
+							className="danger"
+							type="button"
+							disabled={busy}
+							onClick={onDelete}
+						>
+							Delete
+						</button>
+					</>
+				) : (
+					<>
+						{onDelete && (
+							<button
+								type="button"
+								className="icon-btn remove"
+								disabled={busy}
+								onClick={() => setConfirm(true)}
+								aria-label="Delete"
+							>
+								<Trash2 />
+							</button>
+						)}
+						<button type="button" disabled={busy} onClick={props.onClose}>
+							Cancel
+						</button>
+						<button className="primary" type="submit" disabled={busy}>
+							{busy ? 'Saving…' : submit}
+						</button>
+					</>
+				)}
+			</footer>
+		</form>
+	);
+	return page ? (
+		<div className="page-form">
+			<h1>{props.title}</h1>
+			{form}
+		</div>
+	) : (
 		<Modal {...props} busy={busy}>
-			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					if (!confirm) onSave();
-				}}
-			>
-				<fieldset disabled={busy || confirm}>{children}</fieldset>
-				{error && <p role="alert">{error}</p>}
-				<footer>
-					{confirm ? (
-						<>
-							<strong>Delete permanently?</strong>
-							<button
-								type="button"
-								onClick={() => setConfirm(false)}
-								disabled={busy}
-							>
-								Keep
-							</button>
-							<button
-								className="danger"
-								type="button"
-								disabled={busy}
-								onClick={onDelete}
-							>
-								Delete
-							</button>
-						</>
-					) : (
-						<>
-							{onDelete && (
-								<button
-									type="button"
-									className="icon-btn remove"
-									disabled={busy}
-									onClick={() => setConfirm(true)}
-									aria-label="Delete"
-								>
-									<Trash2 />
-								</button>
-							)}
-							<button type="button" disabled={busy} onClick={props.onClose}>
-								Cancel
-							</button>
-							<button className="primary" type="submit" disabled={busy}>
-								{busy ? 'Saving…' : submit}
-							</button>
-						</>
-					)}
-				</footer>
-			</form>
+			{form}
 		</Modal>
 	);
 }

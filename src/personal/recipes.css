@@ -253,3 +253,79 @@
 		gap: 16px;
 	}
 }
+.personal .recipe-title {
+	margin-bottom: 26px;
+}
+.personal .cook-tools {
+	margin-top: 16px;
+}
+.personal .cook-grid {
+	grid-template-columns: minmax(0, 37%) minmax(0, 1fr);
+	gap: clamp(32px, 6vw, 80px);
+	font-size: 17px;
+	align-items: start;
+}
+.personal .cook-grid h3 {
+	font-size: 30px;
+}
+.personal .instruction {
+	border-top: 1px solid var(--line);
+	padding: 20px 0;
+}
+.personal .ingredient {
+	padding: 16px 0;
+	gap: 15px;
+}
+.personal .cook-grid section > .spread {
+	padding-bottom: 12px;
+}
+.personal .cook-grid .ingredient:first-of-type {
+	border-top: 1px solid var(--line);
+}
+.personal .cook-grid .muted {
+	font-size: 13px;
+}
+.personal .dish {
+	max-height: 320px;
+	margin-bottom: 36px;
+}
+.personal .page-form .recipe-copy textarea {
+	min-height: clamp(200px, 34vh, 500px);
+	line-height: 1.7;
+}
+.personal .page-form .recipe-intro,
+.personal .page-form .recipe-copy {
+	gap: 28px;
+}
+.personal .page-form .photo-picker {
+	min-height: 180px;
+}
+.personal .page-form .recipe-copy label {
+	font: 500 26px var(--serif);
+	letter-spacing: -0.035em;
+}
+@media (min-width: 950px) {
+	.personal .cook-grid section:first-child {
+		position: sticky;
+		top: 24px;
+		max-height: calc(100dvh - 48px);
+		overflow-y: auto;
+	}
+}
+@media (max-width: 940px) {
+	.personal .cook-grid {
+		grid-template-columns: 1fr;
+	}
+	.personal .cook-grid h3 {
+		font-size: 26px;
+	}
+	.personal .page-form .photo-picker {
+		min-height: 88px;
+	}
+	.personal .page-form .recipe-copy textarea {
+		min-height: 180px;
+	}
+	.personal .page-form .recipe-intro {
+		gap: 16px;
+	}
+}

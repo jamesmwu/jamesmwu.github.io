@@ -206,59 +206,6 @@
 	grid-template-columns: minmax(0, 1fr) 96px;
 	gap: 12px;
 }
-.personal .exercise {
-	border-block: 1px solid var(--line);
-	padding: 16px 0 4px;
-}
-.personal .exercise + .exercise {
-	border: 0;
-	padding-top: 0;
-}
-.personal .exercise-name {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-.personal .exercise-name input {
-	font-weight: 550;
-}
-.personal .set-row {
-	display: grid;
-	grid-template-columns: 26px 1.25fr 1fr 1fr 32px;
-	align-items: center;
-	text-align: center;
-	gap: 8px;
-	margin: 8px 0;
-}
-.personal .set-row.labels,
-.personal .set-row small {
-	font-size: 12px;
-	color: var(--soft);
-}
-.personal .set-row.labels {
-	margin-top: 14px;
-}
-.personal .set-row input[type='number'] {
-	text-align: center;
-	padding: 8px 2px;
-	appearance: textfield;
-}
-.personal .set-row input::-webkit-inner-spin-button {
-	appearance: none;
-}
-.personal .set-row .icon-btn {
-	width: 32px;
-}
-.personal .add-exercise,
-.personal .add-set {
-	color: var(--accent);
-	width: 100%;
-}
-.personal .add-exercise {
-	background: var(--wash);
-	border-radius: 9px;
-	min-height: 44px;
-}
 @media (max-width: 780px) {
 	.personal .training {
 		grid-template-columns: minmax(0, 1fr);
@@ -290,14 +237,6 @@
 	}
 	.personal .month-totals strong {
 		font-size: 18px;
-	}
-	.personal .set-row {
-		gap: 5px;
-		grid-template-columns: 20px 1.25fr 1fr 1fr 28px;
-	}
-	.personal .set-row.labels,
-	.personal .set-row small {
-		font-size: 11px;
 	}
 }
 

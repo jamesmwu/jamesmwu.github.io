@@ -1,55 +1,81 @@
-import { useState } from 'react';
-import { Dumbbell, Footprints, Plus, X } from 'lucide-react';
-import { exerciseKey, exercises, pace, type Lift, type Session } from './model';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Plus, Timer, Trash2, X } from 'lucide-react';
+import { dateLabel, pace, volume, type Session } from './model';
+import {
+	addRow,
+	blankExercise,
+	completedSets,
+	duration,
+	openWorkout,
+	previousLifts,
+	toSession,
+	type Exercise,
+	type SetRow,
+	type Workout,
+} from './training';
+import type { Active } from './useActive';
 import { Editor } from './Shared';
+import './live.css';
 
-type SetRow = Pick<Lift, 'reps' | 'weight'>;
-type Exercise = { name: string; sets: SetRow[] };
-function emptyExercise(): Exercise {
-	return { name: '', sets: [{ weight: '', reps: '' }] };
-}
-function rows(lifts: Lift[]) {
-	return lifts.flatMap((l) =>
-		Array.from({ length: Number(l.sets) }, () => ({
-			weight: l.weight,
-			reps: l.reps,
-		})),
-	);
-}
-function lastSession(name: string, history: Session[]) {
-	const key = exerciseKey(name);
-	if (!key) return;
-	for (const session of history) {
-		const matching = session.lifts?.filter((l) => exerciseKey(l.name) === key);
-		if (matching?.length) return { unit: session.unit, sets: rows(matching) };
-	}
+type Props = {
+	session: Session;
+	busy: boolean;
+	error: string;
+	close: () => void;
+	persist: (s: Session, remove?: boolean) => void;
+};
+
+function Time({ since }: { since: number }) {
+	const [now, setNow] = useState(Date.now);
+	useEffect(() => {
+		const id = setInterval(() => setNow(Date.now()), 1000);
+		return () => clearInterval(id);
+	}, []);
+	return <time>{duration(Math.max(0, Math.floor((now - since) / 1000)))}</time>;
 }
 
-function ExerciseInput({
-	exercise,
+function ExerciseCard({
+	group,
+	live,
 	change,
 	remove,
 	history,
 	unit,
+	index,
 }: {
-	exercise: Exercise;
-	change: (e: Exercise) => void;
+	group: Exercise;
+	live: boolean;
+	change: (g: Exercise) => void;
 	remove?: () => void;
 	history: Session[];
 	unit: string;
+	index: number;
 }) {
-	const { name, sets } = exercise;
-	const previous = lastSession(name, history);
-	const update = (i: number, patch: Partial<SetRow>) =>
+	const { name, sets } = group;
+	const last = previousLifts(name, history);
+	const ref = useRef<HTMLElement>(null);
+	function update(i: number, patch: Partial<SetRow>) {
 		change({
 			name,
-			sets: sets.map((row, j) => (j === i ? { ...row, ...patch } : row)),
+			sets: sets.map((s, j) => (i === j ? { ...s, ...patch } : s)),
 		});
+	}
+	function toggle(row: SetRow, i: number) {
+		if (!row.loggedAt) {
+			const fields = ref.current!.querySelectorAll<HTMLInputElement>(
+				'.exercise-name input,[data-row="' + i + '"] input',
+			);
+			for (const field of fields) {
+				if (!field.reportValidity()) return;
+			}
+		}
+		update(i, { loggedAt: row.loggedAt ? null : Date.now() });
+	}
 	return (
-		<section className="exercise">
+		<section className="exercise" ref={ref}>
 			<div className="exercise-name">
 				<input
-					aria-label="Exercise"
+					aria-label={'Exercise ' + (index + 1)}
 					placeholder="Exercise name"
 					list="exercises"
 					required
@@ -60,69 +86,119 @@ function ExerciseInput({
 				{remove && (
 					<button
 						type="button"
-						aria-label="Remove exercise"
 						className="icon-btn"
-						onClick={remove}
+						aria-label="Remove exercise"
+						onClick={() => {
+							if (
+								!sets.some((s) => s.loggedAt) ||
+								confirm('Remove this exercise and its logged sets?')
+							)
+								remove();
+						}}
 					>
-						<X />
+						<Trash2 />
 					</button>
 				)}
 			</div>
+			{last && (
+				<p className="previous">
+					On{' '}
+					{dateLabel(last.date, {
+						month: 'short',
+						day: 'numeric',
+						year: 'numeric',
+					})}{' '}
+					you did{' '}
+					{last.sets
+						.map(
+							(l) =>
+								l.sets +
+								(l.sets === '1' ? ' set of ' : ' sets of ') +
+								l.reps +
+								(l.reps === '1' ? ' rep' : ' reps') +
+								(l.weight ? ' at ' + l.weight + ' ' + last.unit : ''),
+						)
+						.join(', ')}
+				</p>
+			)}
 			<div className="set-row labels">
 				<span>Set</span>
-				<span>Last time</span>
 				<span>Weight ({unit})</span>
 				<span>Reps</span>
+				{live && <span>Log</span>}
 			</div>
-			{sets.map((row, i) => {
-				const last = previous?.sets[i];
-				return (
-					<div className="set-row" key={i}>
-						<span>{i + 1}</span>
-						<small>
-							{last
-								? (last.weight
-										? last.weight + ' ' + previous.unit + ' × '
-										: '') + last.reps
-								: '—'}
-						</small>
-						<input
-							type="number"
-							inputMode="decimal"
-							aria-label={'Set ' + (i + 1) + ' weight'}
-							min="0"
-							step="any"
-							value={row.weight}
-							onChange={(e) => update(i, { weight: e.target.value })}
-						/>
-						<input
-							type="number"
-							inputMode="numeric"
-							aria-label={'Set ' + (i + 1) + ' reps'}
-							min="1"
-							required
-							value={row.reps}
-							onChange={(e) => update(i, { reps: e.target.value })}
-						/>
-						{sets.length > 1 && (
-							<button
-								type="button"
-								className="icon-btn"
-								aria-label={'Remove set ' + (i + 1)}
-								onClick={() =>
-									change({ name, sets: sets.filter((_, j) => i !== j) })
-								}
-							>
-								<X />
-							</button>
-						)}
-					</div>
-				);
-			})}
+			{sets.map((row, i) => (
+				<div
+					data-row={i}
+					className={'set-row' + (row.loggedAt ? ' logged' : '')}
+					key={i}
+				>
+					<span>{i + 1}</span>
+					<input
+						type="number"
+						aria-label={'Set ' + (i + 1) + ' weight'}
+						inputMode="decimal"
+						min="0"
+						step="any"
+						placeholder="—"
+						readOnly={!!row.loggedAt}
+						value={row.weight}
+						onFocus={(e) => e.target.select()}
+						onChange={(e) => update(i, { weight: e.target.value })}
+					/>
+					<input
+						type="number"
+						aria-label={'Set ' + (i + 1) + ' reps'}
+						inputMode="numeric"
+						min="1"
+						required
+						readOnly={!!row.loggedAt}
+						value={row.reps}
+						onFocus={(e) => e.target.select()}
+						onChange={(e) => update(i, { reps: e.target.value })}
+						onKeyDown={(e) => {
+							if (live && e.key === 'Enter') {
+								e.preventDefault();
+								toggle(row, i);
+							}
+						}}
+					/>
+					{live && (
+						<button
+							type="button"
+							className="check-set"
+							aria-label={(row.loggedAt ? 'Unlock' : 'Log') + ' set ' + (i + 1)}
+							aria-pressed={!!row.loggedAt}
+							onClick={() => toggle(row, i)}
+						>
+							<Check />
+						</button>
+					)}
+					{sets.length > 1 && !row.loggedAt && (
+						<button
+							type="button"
+							className="icon-btn"
+							aria-label={'Remove set ' + (i + 1)}
+							onClick={() =>
+								change({ name, sets: sets.filter((_, j) => j !== i) })
+							}
+						>
+							<X />
+						</button>
+					)}
+				</div>
+			))}
 			<button
-				className="add-set"
 				type="button"
-				onClick={() => change({ name, sets: [...sets, sets[sets.length - 1]] })}
+				className="add-set"
+				onClick={() => {
+					change({ name, sets: [...sets, addRow(sets.at(-1))] });
+					requestAnimationFrame(() =>
+						ref.current
+							?.querySelector('.add-set')
+							?.scrollIntoView({ block: 'nearest' }),
+					);
+				}}
 			>
 				<Plus />
 				Add set
@@ -131,201 +207,384 @@ function ExerciseInput({
 	);
 }
 
-export default function SessionEditor({
+function LinkField({
 	session,
-	history,
+	update,
+}: {
+	session: Session;
+	update: (s: Session) => void;
+}) {
+	return (
+		<label>
+			Strava activity (optional)
+			<input
+				type="url"
+				placeholder="https://www.strava.com/activities/…"
+				pattern="https://www[.]strava[.]com/activities/[0-9]+.*"
+				value={session.link ?? ''}
+				onChange={(e) => update({ ...session, link: e.target.value })}
+			/>
+		</label>
+	);
+}
+
+export function RunEditor({
+	session,
+	editing,
 	persist,
 	busy,
 	error,
 	close,
-}: {
-	session: Session;
-	history: Session[];
-	persist: (s: Session, remove?: boolean) => void;
-	busy: boolean;
-	error: string;
-	close: () => void;
-}) {
-	const [draft, setDraft] = useState(session);
-	const [groups, setGroups] = useState<Exercise[]>(() =>
-		session.lifts?.length
-			? exercises(session.lifts).map((g) => ({
-					name: g.name,
-					sets: rows(g.sets),
-				}))
-			: [emptyExercise()],
-	);
-	const [weights, setWeights] = useState(
-		session.run ? history.find((s) => !s.run)?.unit || 'lb' : session.unit,
-	);
-	const [distance, setDistance] = useState(
-		session.run ? session.unit : history.find((s) => s.run)?.unit || 'mi',
-	);
-	const editing = history.some((s) => s.id === draft.id);
-	const past = history.filter(
-		(s) =>
-			!s.run &&
-			s.id !== draft.id &&
-			(s.date < draft.date ||
-				(s.date === draft.date && s.created < draft.created)),
-	);
-	const options = Array.from(
-		new Set(past.flatMap((s) => s.lifts?.map((l) => l.name) || [])),
-	);
-	function patch(change: Partial<Session>) {
-		setDraft({ ...draft, ...change });
-	}
-	function submit() {
-		const lifts = groups.flatMap((g) =>
-			g.sets.map((row) => ({ ...row, name: g.name.trim(), sets: '1' })),
-		);
-		const title =
-			draft.title.trim() ||
-			(draft.run
-				? 'Run'
-				: groups.length === 1
-					? groups[0].name.trim()
-					: 'Strength training');
-		persist({
-			...draft,
-			title,
-			unit: draft.run ? distance : weights,
-			lifts: draft.run ? [] : lifts,
-			distance: draft.run ? (draft.distance ?? '') : '',
-			time: draft.run ? (draft.time ?? '') : '',
-		});
-	}
+}: Props & { editing: boolean }) {
+	const [run, setRun] = useState(session);
 	return (
 		<Editor
-			title={editing ? 'Edit workout' : 'Log workout'}
+			page
+			title={editing ? 'Edit run' : 'Log run'}
+			submit="Save run"
+			onSave={() => persist({ ...run, title: run.title.trim() || 'Run' })}
+			onDelete={editing ? () => persist(session, true) : undefined}
 			onClose={close}
 			busy={busy}
 			error={error}
-			submit="Save workout"
-			onSave={submit}
-			onDelete={editing ? () => persist(session, true) : undefined}
 		>
-			<div className="toggle">
-				<button
-					type="button"
-					aria-pressed={!draft.run}
-					onClick={() => patch({ run: false })}
-				>
-					<Dumbbell />
-					Strength
-				</button>
-				<button
-					type="button"
-					aria-pressed={draft.run}
-					onClick={() => patch({ run: true })}
-				>
-					<Footprints />
-					Run
-				</button>
-			</div>
-			<div className="session-info">
-				<label>
-					Date
-					<input
-						type="date"
-						required
-						value={draft.date}
-						onChange={(e) => patch({ date: e.target.value })}
-					/>
-				</label>
-				<label>
-					Unit
-					<select
-						value={draft.run ? distance : weights}
-						onChange={(e) =>
-							(draft.run ? setDistance : setWeights)(e.target.value)
-						}
-					>
-						{(draft.run ? ['mi', 'km'] : ['lb', 'kg']).map((u) => (
-							<option key={u}>{u}</option>
-						))}
-					</select>
-				</label>
-			</div>
-			<input
-				aria-label="Workout name"
-				placeholder="Workout name (optional)"
-				value={draft.title}
-				onChange={(e) => patch({ title: e.target.value })}
-			/>
-			{draft.run ? (
-				<div className="pair">
+			<div className="run-layout">
+				<div className="fields">
 					<label>
-						Distance ({distance})
+						Run name (optional)
 						<input
-							required
-							type="number"
-							min="0.001"
-							step="any"
-							inputMode="decimal"
-							value={draft.distance ?? ''}
-							onChange={(e) => patch({ distance: e.target.value })}
+							value={run.title}
+							onChange={(e) => setRun({ ...run, title: e.target.value })}
 						/>
 					</label>
 					<label>
-						Time
+						Date
 						<input
+							type="date"
 							required
-							placeholder="mm:ss"
-							pattern="(?![0:]+$)(?:[0-9]+:[0-5][0-9]|[0-9]+:[0-5][0-9]:[0-5][0-9])"
-							title="Enter a positive duration as mm:ss or h:mm:ss"
-							value={draft.time ?? ''}
-							onChange={(e) => patch({ time: e.target.value })}
+							value={run.date}
+							onChange={(e) => setRun({ ...run, date: e.target.value })}
 						/>
 					</label>
-					{draft.distance && draft.time && (
-						<span className="meta">
-							Pace {pace(draft.time, draft.distance)} /{distance}
-						</span>
-					)}
+					<LinkField session={run} update={setRun} />
 				</div>
-			) : (
-				<>
-					<datalist id="exercises">
-						{options.map((name) => (
-							<option key={name} value={name} />
-						))}
-					</datalist>
-					{groups.map((exercise, i) => (
-						<ExerciseInput
-							key={i}
-							exercise={exercise}
-							unit={weights}
-							history={past}
-							change={(next) =>
-								setGroups(groups.map((g, j) => (j === i ? next : g)))
-							}
-							remove={
-								groups.length > 1
-									? () => setGroups(groups.filter((_, j) => j !== i))
-									: undefined
-							}
+				<div className="fields run-figures">
+					<div className="session-info">
+						<label>
+							Distance
+							<input
+								required
+								type="number"
+								min="0.001"
+								step="any"
+								inputMode="decimal"
+								value={run.distance ?? ''}
+								onChange={(e) => setRun({ ...run, distance: e.target.value })}
+							/>
+						</label>
+						<label>
+							Unit
+							<select
+								value={run.unit}
+								onChange={(e) => setRun({ ...run, unit: e.target.value })}
+							>
+								<option>mi</option>
+								<option>km</option>
+							</select>
+						</label>
+					</div>
+					<label>
+						Duration
+						<input
+							required
+							placeholder="mm:ss or h:mm:ss"
+							pattern="(?![0:]+$)(?:[0-9]+:[0-5][0-9]|[0-9]+:[0-5][0-9]:[0-5][0-9])"
+							value={run.time ?? ''}
+							onChange={(e) => setRun({ ...run, time: e.target.value })}
 						/>
-					))}
-					<button
-						type="button"
-						className="add-exercise"
-						onClick={() => setGroups([...groups, emptyExercise()])}
-					>
-						<Plus />
-						Add exercise
-					</button>
-				</>
-			)}
-			<input
-				type="url"
-				aria-label="Strava activity URL"
-				placeholder="Strava activity URL (optional)"
-				pattern="https://www[.]strava[.]com/activities/[0-9]+.*"
-				title="https://www.strava.com/activities/…"
-				value={draft.link ?? ''}
-				onChange={(e) => patch({ link: e.target.value })}
-			/>
+					</label>
+					<p>
+						Average pace{' '}
+						<strong>
+							{pace(run.time, run.distance)} /{run.unit}
+						</strong>
+					</p>
+				</div>
+			</div>
 		</Editor>
+	);
+}
+
+export default function SessionEditor({
+	session,
+	history,
+	persist,
+	active,
+	busy,
+	error,
+	close,
+}: Props & { history: Session[]; active?: Active }) {
+	const [editing, setEditing] = useState(() => openWorkout(session));
+	const [confirming, setConfirming] = useState<'finish' | 'discard' | ''>('');
+	const [notice, setNotice] = useState('');
+	const live = !!active;
+	const draft = active?.draft ?? editing;
+	const { session: s, groups } = draft;
+	const form = useRef<HTMLFormElement>(null);
+	const completed = completedSets(draft);
+	const since = Math.max(0, ...completed.map((r) => r.loggedAt!));
+	const remaining =
+		groups.reduce((n, g) => n + g.sets.length, 0) - completed.length;
+	const total = volume(toSession(draft, live).lifts);
+	const past = history.filter(
+		(other) =>
+			!other.run &&
+			other.id !== s.id &&
+			(other.date < s.date ||
+				(other.date === s.date && other.created < s.created)),
+	);
+	const options = Array.from(
+		new Set(past.flatMap((item) => item.lifts?.map((l) => l.name) || [])),
+	);
+	function update(change: Partial<Workout>) {
+		setNotice('');
+		setConfirming('');
+		const next = { ...draft, ...change };
+		if (active) active.update(next);
+		else setEditing(next);
+	}
+	function submit() {
+		if (live && !completed.length) {
+			setNotice('Tap the check beside a set to log it first.');
+			return;
+		}
+		for (const input of form.current!.querySelectorAll<HTMLInputElement>(
+			'input',
+		)) {
+			if (live && input.closest('.set-row')) continue;
+			if (
+				live &&
+				input.closest('.exercise') &&
+				!input.closest('.exercise')!.querySelector('.logged')
+			)
+				continue;
+			if (!input.checkValidity()) {
+				const details = input.closest('details');
+				if (details) details.open = true;
+				input.reportValidity();
+				return;
+			}
+		}
+		if (live && confirming !== 'finish') {
+			setConfirming('finish');
+			return;
+		}
+		persist(toSession(draft, live));
+	}
+	return (
+		<form
+			ref={form}
+			className={'session-page' + (live ? ' live' : '')}
+			onSubmit={(e) => e.preventDefault()}
+		>
+			<fieldset disabled={busy}>
+				<div className="live-layout">
+					<aside>
+						<h1>{live ? 'Workout' : 'Edit workout'}</h1>
+						{live && (
+							<div className="live-time">
+								<i />
+								<Time since={s.created} />
+								<span>
+									{active.durable
+										? 'Saved on this device'
+										: 'Device storage unavailable'}
+								</span>
+							</div>
+						)}
+						<details className="workout-settings" open={!live}>
+							<summary>
+								{s.title || (s.date ? dateLabel(s.date) : 'Choose date')} ·{' '}
+								{s.unit}
+								<ChevronDown />
+							</summary>
+							<div className="fields">
+								<label>
+									Workout name (optional)
+									<input
+										value={s.title}
+										onChange={(e) =>
+											update({ session: { ...s, title: e.target.value } })
+										}
+									/>
+								</label>
+								<div className="session-info">
+									<label>
+										Date
+										<input
+											type="date"
+											required
+											value={s.date}
+											onChange={(e) =>
+												update({ session: { ...s, date: e.target.value } })
+											}
+										/>
+									</label>
+									<label>
+										Unit
+										<select
+											value={s.unit}
+											onChange={(e) =>
+												update({ session: { ...s, unit: e.target.value } })
+											}
+										>
+											<option>lb</option>
+											<option>kg</option>
+										</select>
+									</label>
+								</div>
+								<LinkField
+									session={s}
+									update={(session) => update({ session })}
+								/>
+							</div>
+						</details>
+						{live && (
+							<p className="log-tip">
+								Tap ✓ to log or unlock a set. Leave weight blank for bodyweight.
+							</p>
+						)}
+					</aside>
+					<div className="lift-cards">
+						<datalist id="exercises">
+							{options.map((name) => (
+								<option key={name}>{name}</option>
+							))}
+						</datalist>
+						{groups.map((group, i) => (
+							<ExerciseCard
+								key={i}
+								index={i}
+								group={group}
+								history={past}
+								unit={s.unit}
+								live={live}
+								change={(next) =>
+									update({ groups: groups.map((g, j) => (i === j ? next : g)) })
+								}
+								remove={
+									groups.length > 1
+										? () => update({ groups: groups.filter((_, j) => i !== j) })
+										: undefined
+								}
+							/>
+						))}
+						<button
+							className="add-exercise"
+							type="button"
+							onClick={() => {
+								update({ groups: [...groups, blankExercise()] });
+								requestAnimationFrame(() =>
+									form.current
+										?.querySelectorAll<HTMLInputElement>('.exercise-name input')
+										.item(groups.length)
+										?.focus(),
+								);
+							}}
+						>
+							<Plus />
+							Add exercise
+						</button>
+						<button
+							type="button"
+							className="discard"
+							onClick={() => setConfirming('discard')}
+						>
+							<Trash2 />
+							{live ? 'Discard workout' : 'Delete workout'}
+						</button>
+					</div>
+				</div>
+			</fieldset>
+			<footer className="workout-actions">
+				{(error || notice) && <p role="alert">{error || notice}</p>}
+				{confirming ? (
+					<div className="spread">
+						<p>
+							{confirming === 'discard'
+								? live
+									? 'Discard this workout and its logged sets?'
+									: 'Delete this workout?'
+								: 'Save ' +
+									completed.length +
+									' logged ' +
+									(completed.length === 1 ? 'set' : 'sets') +
+									'?' +
+									(remaining ? ' Unchecked sets will be left out.' : '')}
+						</p>
+						<button
+							type="button"
+							disabled={busy}
+							onClick={() => setConfirming('')}
+						>
+							Back
+						</button>
+						<button
+							type="button"
+							disabled={busy}
+							className={confirming === 'discard' ? 'danger' : 'primary'}
+							onClick={() => {
+								if (confirming === 'finish') submit();
+								else if (active) {
+									active.update();
+									close();
+								} else persist(session, true);
+							}}
+						>
+							{busy
+								? 'Saving…'
+								: confirming === 'finish'
+									? 'Save workout'
+									: live
+										? 'Discard'
+										: 'Delete'}
+						</button>
+					</div>
+				) : (
+					<div className="spread">
+						{live ? (
+							<div className="live-stats">
+								<strong>
+									{completed.length} {completed.length === 1 ? 'set' : 'sets'}
+								</strong>
+								{!!since && (
+									<span>
+										<Timer />
+										Rest <Time since={since} />
+									</span>
+								)}
+								{!!total && (
+									<span>
+										{total.toLocaleString()} {s.unit}
+									</span>
+								)}
+							</div>
+						) : (
+							<button type="button" onClick={close}>
+								Cancel
+							</button>
+						)}
+						<button
+							type="button"
+							className="primary"
+							disabled={busy}
+							onClick={submit}
+						>
+							{busy ? 'Saving…' : live ? 'Finish' : 'Save changes'}
+						</button>
+					</div>
+				)}
+			</footer>
+		</form>
 	);
 }

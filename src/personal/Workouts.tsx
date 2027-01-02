@@ -1,3 +1,6 @@
+import { Daily } from './Daily';
+import type { Active } from './useActive';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
 	ArrowUpRight,
@@ -19,8 +22,8 @@ import {
 	type Session,
 } from './model';
 import { useBook } from './useBook';
-import { Heading, Status } from './Shared';
-import SessionEditor from './SessionEditor';
+import { Status } from './Shared';
+import SessionEditor, { RunEditor } from './SessionEditor';
 import weights from './art/weights.svg';
 import './workouts.css';
 
@@ -151,7 +154,7 @@ function SessionCard({
 }: {
 	item: Session;
 	edit: () => void;
-	repeat: () => void;
+	repeat?: () => void;
 }) {
 	const load = volume(s.lifts);
 	return (
@@ -217,7 +220,7 @@ function SessionCard({
 			<div className="session-foot">
 				{!s.run && (
 					<span>
-						{setCount(s.lifts)} sets
+						{setCount(s.lifts)} {setCount(s.lifts) === 1 ? 'set' : 'sets'}
 						{load > 0 &&
 							' · ' + load.toLocaleString() + ' ' + s.unit + ' lifted'}
 					</span>
@@ -228,7 +231,7 @@ function SessionCard({
 						<ArrowUpRight />
 					</a>
 				)}
-				{!s.run && (
+				{!s.run && repeat && (
 					<button onClick={repeat}>
 						<Repeat2 />
 						Repeat
@@ -239,36 +242,36 @@ function SessionCard({
 	);
 }
 
-export default function Workouts({ uid }: { uid: string }) {
+export default function Workouts({
+	uid,
+	path,
+	active,
+}: {
+	uid: string;
+	path: string[];
+	active: Active;
+}) {
 	const { items, create, save, loading, busy, error, clearError } =
 		useBook<Session>(uid, 'workouts');
 	const [day, select] = useState('');
 	const today = localDay();
 	const [month, setMonth] = useState(today.slice(0, 7));
-	const [draft, setDraft] = useState<Session>();
-	if (loading) return <Status error={error} />;
+	const selected = day || (today.startsWith(month) ? today : month + '-01');
+	const [view, params] = (path[0] || '').split('?');
 	const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date));
 	const current = sorted.filter((s) => s.date.startsWith(month));
 	const shown = day ? current.filter((s) => s.date === day) : current;
-	const move = (m: string) => {
+	function move(m: string) {
 		setMonth(m);
 		select('');
-	};
-	function add() {
-		setDraft({
-			...create(),
-			date: day || (today.startsWith(month) ? today : month + '-01'),
-			run: false,
-			unit: sorted.find((s) => !s.run)?.unit || 'lb',
-			lifts: [],
-		});
 	}
 	function close() {
-		setDraft(undefined);
 		clearError();
+		location.replace('#fitness');
 	}
 	async function persist(item: Session, remove = false) {
 		if (await save(item, remove)) {
+			if (view === 'live') active.update();
 			if (!remove) {
 				setMonth(item.date.slice(0, 7));
 				select(day ? item.date : '');
@@ -276,9 +279,72 @@ export default function Workouts({ uid }: { uid: string }) {
 			close();
 		}
 	}
+	const props = { busy, error, close, persist };
+	if (view === 'live' && active.draft)
+		return (
+			<SessionEditor
+				{...props}
+				session={active.draft.session}
+				history={sorted}
+				active={active}
+			/>
+		);
+	if (view === 'meal' || view === 'weight')
+		return (
+			<Daily
+				uid={uid}
+				day={selected}
+				view={view}
+				params={params}
+				onSaved={(date) => {
+					setMonth(date.slice(0, 7));
+					select(date);
+					close();
+				}}
+			/>
+		);
+	if (loading) return <Status error={error} />;
+	if (view === 'run')
+		return (
+			<RunEditor
+				{...props}
+				editing={false}
+				session={{
+					...create(),
+					date: selected,
+					run: true,
+					unit: sorted.find((s) => s.run)?.unit || 'mi',
+				}}
+			/>
+		);
+	if (view === 'edit') {
+		const session = items.find((s) => s.id === path[1]);
+		if (session)
+			return session.run ? (
+				<RunEditor {...props} session={session} editing />
+			) : (
+				<SessionEditor {...props} session={session} history={sorted} />
+			);
+	}
 	return (
 		<>
-			<Heading title="Training log" action="Log workout" add={add} />
+			<div className="page-head fitness-head">
+				<h1>Fitness</h1>
+				<a href="#fitness/run">
+					<Footprints />
+					Log run
+				</a>
+				<button
+					className="primary"
+					onClick={() =>
+						active.start(undefined, selected, sorted.find((s) => !s.run)?.unit)
+					}
+				>
+					{!active.draft && <Plus />}
+					{active.draft ? 'Resume workout' : 'Start workout'}
+				</button>
+			</div>
+			<Daily uid={uid} day={selected} onSaved={() => {}} />
 			<div className="training">
 				<Calendar
 					month={month}
@@ -300,7 +366,7 @@ export default function Workouts({ uid }: { uid: string }) {
 						</h2>
 						{day && <button onClick={() => select('')}>Show month</button>}
 					</div>
-					{!draft && error && <p role="alert">{error}</p>}
+					{error && <p role="alert">{error}</p>}
 					{shown.length === 0 && (
 						<div className="rest">
 							<img src={weights} alt="" />
@@ -313,7 +379,7 @@ export default function Workouts({ uid }: { uid: string }) {
 							</h3>
 							<p>
 								{day
-									? 'Use “Log workout” to add a session for this date.'
+									? 'Use “Start workout” to add a session for this date.'
 									: items.length
 										? 'Pick a day to add a workout.'
 										: 'Log your sets and reps or a run. Your training days will appear on the calendar.'}
@@ -324,30 +390,14 @@ export default function Workouts({ uid }: { uid: string }) {
 						<SessionCard
 							key={s.id}
 							item={s}
-							edit={() => setDraft(s)}
-							repeat={() =>
-								setDraft({
-									...s,
-									...create(),
-									title: s.title,
-									date: today,
-									link: '',
-								})
-							}
+							edit={() => {
+								location.hash = 'fitness/edit/' + s.id;
+							}}
+							repeat={active.draft ? undefined : () => active.start(s)}
 						/>
 					))}
 				</section>
 			</div>
-			{draft && (
-				<SessionEditor
-					session={draft}
-					history={sorted}
-					persist={persist}
-					error={error}
-					busy={busy}
-					close={close}
-				/>
-			)}
 		</>
 	);
 }

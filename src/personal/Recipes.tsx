@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { lines, scale, type Recipe } from './model';
 import { useBook } from './useBook';
-import { Editor, Heading, Modal, Status } from './Shared';
+import { Editor, Heading, Status } from './Shared';
 import bookArt from './art/book.svg';
 import './recipes.css';
 
@@ -60,11 +60,10 @@ function Meta({ recipe: r }: { recipe: Recipe }) {
 
 function Cook({
 	recipe: r,
-	close,
 	edit,
 }: {
 	recipe: Recipe;
-	close: () => void;
+
 	edit: () => void;
 }) {
 	const [count, setCount] = useState(r.servings || 1);
@@ -72,13 +71,16 @@ function Cook({
 		steps = lines(r.steps);
 	const [step, setStep] = useState(0);
 	return (
-		<Modal title={r.title} onClose={close} wide>
-			<div className="cook-tools">
-				<Meta recipe={r.servings ? { ...r, servings: count } : r} />
-				<button onClick={edit}>
-					<Pencil />
-					Edit recipe
-				</button>
+		<article className="cook-page">
+			<div className="recipe-title">
+				<h1>{r.title}</h1>
+				<div className="cook-tools">
+					<Meta recipe={r.servings ? { ...r, servings: count } : r} />
+					<button onClick={edit}>
+						<Pencil />
+						Edit recipe
+					</button>
+				</div>
 			</div>
 			{r.photo && <img src={r.photo} className="dish" alt="" />}
 			<div className="cook-grid">
@@ -120,7 +122,14 @@ function Cook({
 					)}
 				</section>
 				<section>
-					<h3>Method</h3>
+					<div className="spread">
+						<h3>Method</h3>
+						{steps.length > 0 && (
+							<span className="muted" aria-live="polite">
+								{step} / {steps.length} steps
+							</span>
+						)}
+					</div>
 					{steps.map((s, i) => (
 						<button
 							className="instruction"
@@ -135,19 +144,23 @@ function Cook({
 					{!steps.length && <p className="muted">No steps recorded.</p>}
 				</section>
 			</div>
-		</Modal>
+		</article>
 	);
 }
 
-export default function Recipes({ uid }: { uid: string }) {
+export default function Recipes({
+	uid,
+	path,
+}: {
+	uid: string;
+	path: string[];
+}) {
+	const [selected, mode] = path;
 	const { items, create, save, loading, busy, error, clearError } =
 		useBook<Recipe>(uid, 'recipes');
-	const [draft, setDraft] = useState<Recipe>();
-	const [selected, select] = useState('');
+
 	const [favorites, setFavorites] = useState(false);
 	const [search, setSearch] = useState('');
-	const [processing, setProcessing] = useState(false);
-	const [photoError, setPhotoError] = useState('');
 	if (loading) return <Status error={error} />;
 	const recipe = items.find((i) => i.id === selected);
 	const filtered = items.filter(
@@ -158,31 +171,50 @@ export default function Recipes({ uid }: { uid: string }) {
 				.toLowerCase()
 				.includes(search.trim().toLowerCase()),
 	);
-	function patch(change: Partial<Recipe>) {
-		setDraft((old) => old && { ...old, ...change });
-	}
-	function close() {
-		setDraft(undefined);
-		clearError();
-		setPhotoError('');
-	}
-	async function persist(remove = false) {
-		if (!draft || !(await save(draft, remove))) return;
-		if (!recipe) {
-			setSearch('');
-			setFavorites(false);
-		}
-		select(remove ? '' : draft.id);
-		close();
-	}
+
+	if (selected === 'new' || (recipe && mode === 'edit'))
+		return (
+			<RecipeForm
+				key={selected}
+				initial={recipe}
+				create={create}
+				busy={busy}
+				error={error}
+				save={save}
+				leave={(id) => {
+					clearError();
+					if (!recipe) {
+						setSearch('');
+						setFavorites(false);
+					}
+					location.replace(id ? '#recipes/' + id : '#recipes');
+				}}
+			/>
+		);
+	if (recipe)
+		return (
+			<Cook
+				key={recipe.id}
+				recipe={recipe}
+				edit={() => {
+					location.hash = 'recipes/' + recipe.id + '/edit';
+				}}
+			/>
+		);
+	if (selected)
+		return (
+			<p className="status">
+				This recipe is no longer available.{' '}
+				<a href="#recipes">Back to recipe book</a>
+			</p>
+		);
 	return (
 		<>
 			<Heading
 				title="Recipe book"
 				action="Add recipe"
 				add={() => {
-					select('');
-					setDraft(create());
+					location.hash = 'recipes/new';
 				}}
 				art={items.length ? undefined : bookArt}
 			>
@@ -231,7 +263,9 @@ export default function Recipes({ uid }: { uid: string }) {
 								<button
 									aria-label={item.title}
 									className="open-recipe"
-									onClick={() => select(item.id)}
+									onClick={() => {
+										location.hash = 'recipes/' + item.id;
+									}}
 								>
 									{item.photo ? (
 										<img src={item.photo} alt="" />
@@ -268,126 +302,143 @@ export default function Recipes({ uid }: { uid: string }) {
 					)}
 				</>
 			)}
-			{error && !draft && <p role="alert">{error}</p>}
-			{recipe && !draft && (
-				<Cook
-					key={recipe.id}
-					recipe={recipe}
-					edit={() => setDraft(recipe)}
-					close={() => select('')}
-				/>
-			)}
-			{draft && (
-				<Editor
-					title={recipe ? 'Edit recipe' : 'New recipe'}
-					submit="Save recipe"
-					onClose={close}
-					onSave={() => persist()}
-					onDelete={recipe ? () => persist(true) : undefined}
-					busy={busy || processing}
-					error={error || photoError}
-					wide
-				>
-					<div className="recipe-intro">
-						<div className="photo-picker">
-							{draft.photo ? (
-								<>
-									<img src={draft.photo} alt="Dish" />
-									<button
-										type="button"
-										className="icon-btn"
-										aria-label="Remove photo"
-										onClick={() => patch({ photo: '' })}
-									>
-										<X />
-									</button>
-								</>
-							) : (
-								<label>
-									<Camera />
-									Add photo
-									<input
-										type="file"
-										accept="image/*"
-										onChange={async (e) => {
-											const file = e.target.files?.[0];
-											if (!file) return;
-											e.target.value = '';
-											setProcessing(true);
-											setPhotoError('');
-											try {
-												patch({ photo: await thumbnail(file) });
-											} catch {
-												setPhotoError(
-													'Couldn’t open that photo. Try a JPEG or PNG.',
-												);
-											} finally {
-												setProcessing(false);
-											}
-										}}
-									/>
-								</label>
-							)}
-						</div>
-						<div className="fields">
-							<label>
-								Recipe name
-								<input
-									autoFocus
-									required
-									pattern=".*\S.*"
-									value={draft.title}
-									onChange={(e) => patch({ title: e.target.value })}
-								/>
-							</label>
-							<div className="pair">
-								<label>
-									Servings
-									<input
-										type="number"
-										min="1"
-										inputMode="numeric"
-										value={draft.servings || ''}
-										onChange={(e) =>
-											patch({ servings: Number(e.target.value) })
-										}
-									/>
-								</label>
-								<label>
-									Time (min)
-									<input
-										type="number"
-										min="1"
-										inputMode="numeric"
-										value={draft.minutes || ''}
-										onChange={(e) => patch({ minutes: Number(e.target.value) })}
-									/>
-								</label>
-							</div>
-						</div>
-					</div>
-					<div className="recipe-copy">
-						<label>
-							Ingredients
-							<textarea
-								rows={8}
-								placeholder="One ingredient per line, quantity first"
-								value={draft.ingredients ?? ''}
-								onChange={(e) => patch({ ingredients: e.target.value })}
-							/>
-						</label>
-						<label>
-							Method
-							<textarea
-								rows={8}
-								placeholder="One step per line"
-								value={draft.steps ?? ''}
-								onChange={(e) => patch({ steps: e.target.value })}
-							/>
-						</label>
-					</div>
-				</Editor>
-			)}
+			{error && <p role="alert">{error}</p>}
 		</>
+	);
+}
+
+function RecipeForm({
+	initial,
+	create,
+	busy,
+	error,
+	save,
+	leave,
+}: {
+	initial?: Recipe;
+	create: () => Recipe;
+	busy: boolean;
+	error: string;
+	save: (recipe: Recipe, remove?: boolean) => Promise<boolean>;
+	leave: (id?: string) => void;
+}) {
+	const [draft, setDraft] = useState<Recipe>(() => initial ?? create());
+	const [processing, setProcessing] = useState(false);
+	const [photoError, setPhotoError] = useState('');
+
+	function patch(change: Partial<Recipe>) {
+		setDraft((old) => ({ ...old, ...change }));
+	}
+	async function persist(remove = false) {
+		if (await save(draft, remove)) leave(remove ? undefined : draft.id);
+	}
+	return (
+		<Editor
+			title={initial ? 'Edit recipe' : 'New recipe'}
+			submit="Save recipe"
+			onClose={() => leave(initial?.id)}
+			onSave={() => persist()}
+			onDelete={initial ? () => persist(true) : undefined}
+			busy={busy || processing}
+			error={error || photoError}
+			page
+		>
+			<div className="recipe-intro">
+				<div className="photo-picker">
+					{draft.photo ? (
+						<>
+							<img src={draft.photo} alt="Dish" />
+							<button
+								type="button"
+								className="icon-btn"
+								aria-label="Remove photo"
+								onClick={() => patch({ photo: '' })}
+							>
+								<X />
+							</button>
+						</>
+					) : (
+						<label>
+							<Camera />
+							Add photo
+							<input
+								type="file"
+								accept="image/*"
+								onChange={async (e) => {
+									const file = e.target.files?.[0];
+									if (!file) return;
+									e.target.value = '';
+									setProcessing(true);
+									setPhotoError('');
+									try {
+										patch({ photo: await thumbnail(file) });
+									} catch {
+										setPhotoError(
+											'Couldn’t open that photo. Try a JPEG or PNG.',
+										);
+									} finally {
+										setProcessing(false);
+									}
+								}}
+							/>
+						</label>
+					)}
+				</div>
+				<div className="fields">
+					<label>
+						Recipe name
+						<input
+							autoFocus
+							required
+							pattern=".*\S.*"
+							value={draft.title}
+							onChange={(e) => patch({ title: e.target.value })}
+						/>
+					</label>
+					<div className="pair">
+						<label>
+							Servings
+							<input
+								type="number"
+								min="1"
+								inputMode="numeric"
+								value={draft.servings || ''}
+								onChange={(e) => patch({ servings: Number(e.target.value) })}
+							/>
+						</label>
+						<label>
+							Time (min)
+							<input
+								type="number"
+								min="1"
+								inputMode="numeric"
+								value={draft.minutes || ''}
+								onChange={(e) => patch({ minutes: Number(e.target.value) })}
+							/>
+						</label>
+					</div>
+				</div>
+			</div>
+			<div className="recipe-copy">
+				<label>
+					Ingredients
+					<textarea
+						rows={8}
+						placeholder="One ingredient per line, quantity first"
+						value={draft.ingredients ?? ''}
+						onChange={(e) => patch({ ingredients: e.target.value })}
+					/>
+				</label>
+				<label>
+					Method
+					<textarea
+						rows={8}
+						placeholder="One step per line"
+						value={draft.steps ?? ''}
+						onChange={(e) => patch({ steps: e.target.value })}
+					/>
+				</label>
+			</div>
+		</Editor>
 	);
 }

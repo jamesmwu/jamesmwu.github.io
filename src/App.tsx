@@ -11,17 +11,29 @@ function Site() {
 	useEffect(() => {
 		const change = () => {
 			setPage(location.hash.slice(1));
-			window.scrollTo(0, 0);
+			window.scrollTo({ top: 0, behavior: 'instant' });
 		};
 		window.addEventListener('hashchange', change);
 		return () => window.removeEventListener('hashchange', change);
 	}, []);
-	if (page === 'recipes' || page === 'workouts' || page === 'goals') {
+	const [name, ...path] = page.split('/');
+	const section = name === 'workouts' ? 'fitness' : name;
+	if (
+		section === 'personal' ||
+		section === 'recipes' ||
+		section === 'fitness' ||
+		section === 'goals'
+	) {
 		if (!ready) return null;
 		if (user && isOwner)
 			return (
 				<Suspense fallback={null}>
-					<Personal key={user.uid + page} uid={user.uid} page={page} />
+					<Personal
+						key={user.uid}
+						uid={user.uid}
+						section={section}
+						path={path}
+					/>
 				</Suspense>
 			);
 	}
