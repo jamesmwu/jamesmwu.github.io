@@ -3,10 +3,11 @@ import test from 'node:test';
 import {
 	addRow,
 	completedSets,
-	duration,
 	newWorkout,
 	openWorkout,
 	previousLifts,
+	runFields,
+	runTime,
 	toSession,
 } from '../src/personal/training.ts';
 import {
@@ -66,7 +67,6 @@ test('history includes the workout date and uses normalized exercise names', () 
 		unit: 'kg',
 	});
 	assert.equal(previousLifts('Leg press', [session]), undefined);
-	assert.equal(duration(3723), '01:02:03');
 });
 
 test('meal links and pasted lines produce the same review data', () => {
@@ -115,4 +115,16 @@ test('calories exclude weights and the chart converts mixed units in date order'
 		weightSeries(items, 'kg').map((i) => i.value.toFixed(2)),
 		['45.00', '45.36'],
 	);
+});
+
+test('run entry accepts numeric keypads and preserves both saved time formats', () => {
+	for (const value of ['22:10', '90:00', '1:04:07']) {
+		assert.equal(runTime(runFields(value)), value);
+	}
+	const empty = runFields();
+	assert.equal(runTime(empty), '');
+	assert.equal(runTime({ ...empty, minutes: '7', seconds: '3' }), '07:03');
+	assert.equal(runTime({ ...empty, seconds: '60' }), '');
+	assert.equal(runTime({ ...empty, hours: '1', minutes: '60' }), '');
+	assert.equal(runTime({ ...empty, minutes: '0', seconds: '00' }), '');
 });

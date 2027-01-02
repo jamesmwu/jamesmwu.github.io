@@ -86,9 +86,9 @@
 }
 @media (max-width: 720px) {
 	.personal .goal-grid article {
-		grid-template-columns: auto 1fr auto;
-		gap: 7px 14px;
-		padding: 16px 0 10px;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 6px 10px;
+		padding: 14px 0 12px;
 	}
 	.personal .progress-dial {
 		width: 50px;
@@ -100,8 +100,13 @@
 	.personal .goal-actions {
 		grid-column: 2/-1;
 		order: 2;
+		gap: 10px;
+		flex-wrap: wrap;
 	}
 	.personal .goal-actions button {
-		font-size: 13px;
+		font-size: 14px;
+	}
+	.personal .goal-actions .increment {
+		min-width: 64px;
 	}
 }

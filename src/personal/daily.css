@@ -63,7 +63,7 @@
 	text-align: right;
 }
 .personal .metric-actions,
-.personal .metrics .meal-row {
+.personal .daily .meal-row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -75,8 +75,18 @@
 	color: var(--soft);
 }
 .personal .meal-row {
+	width: 100%;
+	padding-block: 10px;
+	min-height: 50px;
 	border-top: 1px solid var(--line);
 	text-align: left;
+}
+.personal .metrics + .meal-row {
+	margin-top: 12px;
+}
+.personal .metric-actions [aria-expanded='true'] svg,
+.personal .transfer[open] summary svg:last-child {
+	transform: rotate(180deg);
 }
 .personal .meal-row span {
 	flex: none;
@@ -124,49 +134,66 @@
 }
 @media (max-width: 720px) {
 	.personal .fitness-head {
-		flex-wrap: wrap;
-		gap: 10px;
+		display: grid;
+		grid-template-columns: 2fr 3fr;
+		gap: 16px 10px;
+	}
+	.personal .fitness-head h1 {
+		grid-column: 1 / -1;
 	}
 	.personal .fitness-head a {
-		margin-right: 0;
-		font-size: 13px;
-		gap: 4px;
+		margin: 0;
+		border-radius: 11px;
+		background: var(--wash);
+		height: 100%;
+	}
+	.personal .daily h2 {
+		font-size: 24px;
+		margin-bottom: 10px;
 	}
 	.personal .metrics {
 		gap: 10px;
+		align-items: stretch;
 	}
 	.personal .metrics > div {
-		padding: 12px 12px 6px;
+		padding: 12px 10px 10px;
 		border-radius: 14px;
+		display: flex;
+		flex-direction: column;
 	}
 	.personal .metrics h3 {
-		font-size: 12px;
+		font-size: 13px;
 		gap: 5px;
 	}
 	.personal .metrics strong {
-		font-size: 26px;
+		font-size: clamp(24px, 7vw, 30px);
 		margin: 8px 0;
 	}
 	.personal .metric-actions {
-		flex-wrap: wrap;
-		gap: 0;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 4px;
 	}
-	.personal .metric-actions a,
-	.personal .metric-actions button {
-		gap: 3px;
-		font-size: 13px;
+	.personal .metric-actions a {
+		border-radius: 9px;
+		background: var(--wash);
+		gap: 4px;
+	}
+	.personal .metric-actions span {
+		text-align: center;
+		margin-top: 6px;
 	}
 	.personal .metrics figure {
+		order: 1;
 		position: static;
 		width: 100%;
+		margin-top: 10px;
 	}
 	.personal .daily-editor {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	.personal .metrics .meal-row {
-		font-size: 12px;
-		flex-wrap: wrap;
-		padding: 6px 0;
+	.personal .transfer-actions > * {
+		flex: 1 0 auto;
 	}
 	.personal .daily {
 		margin-bottom: 22px;

@@ -166,8 +166,10 @@
 	font-size: 13px;
 }
 .personal .counter .icon-btn {
-	width: 32px;
 	color: var(--accent);
+}
+.personal .cook-jump {
+	display: none;
 }
 .personal .ingredient {
 	display: flex;
@@ -225,6 +227,12 @@
 	.personal .recipe-tools {
 		align-items: stretch;
 		flex-direction: column;
+		gap: 12px;
+		margin-bottom: 18px;
+	}
+	.personal .filters button {
+		flex: 1;
+		padding-inline: 8px;
 	}
 	.personal .lookup {
 		width: 100%;
@@ -242,9 +250,6 @@
 	}
 	.personal .photo-picker:has(img) {
 		height: 150px;
-	}
-	.personal .recipe-copy textarea {
-		height: 130px;
 	}
 }
 @media (max-width: 540px) {
@@ -314,18 +319,96 @@
 }
 @media (max-width: 940px) {
 	.personal .cook-grid {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 22px;
+		padding-bottom: 12px;
+	}
+	.personal .recipe-title {
+		margin-bottom: 16px;
+	}
+	.personal .cook-tools {
+		margin-top: 6px;
+	}
+	.personal .cook-grid section,
+	.personal .instruction {
+		scroll-margin-top: max(18px, env(safe-area-inset-top));
+	}
+	.personal .cook-grid section > .spread {
+		flex-wrap: wrap;
+		gap: 4px 8px;
+		padding-bottom: 8px;
 	}
 	.personal .cook-grid h3 {
 		font-size: 26px;
 	}
+	.personal .counter {
+		margin-left: auto;
+		gap: 3px;
+	}
+	.personal .counter .icon-btn {
+		background: var(--wash);
+	}
+	.personal .counter span {
+		min-width: 78px;
+		text-align: center;
+	}
+	.personal .ingredient {
+		gap: 12px;
+		padding-block: 12px;
+		min-height: 52px;
+	}
+	.personal .ingredient input {
+		width: 22px;
+		height: 22px;
+	}
+	.personal .instruction {
+		padding-block: 16px;
+		line-height: 1.6;
+	}
+	.personal .cook-jump {
+		position: sticky;
+		bottom: 0;
+		background: var(--paper);
+		border-top: 1px solid var(--line);
+		display: flex;
+		padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+		gap: 10px;
+	}
+	.personal .cook-jump button {
+		background: var(--wash);
+		color: var(--accent);
+		border-radius: 12px;
+		min-height: 48px;
+		flex: 1;
+	}
+	.personal.recipes:has(.cook-jump) {
+		padding-bottom: 0;
+	}
 	.personal .page-form .photo-picker {
-		min-height: 88px;
+		min-height: 64px;
 	}
 	.personal .page-form .recipe-copy textarea {
-		min-height: 180px;
+		min-height: 136px;
+		height: 160px;
+	}
+	@supports (field-sizing: content) {
+		.personal .page-form .recipe-copy textarea {
+			field-sizing: content;
+			height: auto;
+		}
 	}
 	.personal .page-form .recipe-intro {
 		gap: 16px;
+	}
+}
+@media (max-width: 365px) {
+	.personal .cook-grid h3 {
+		font-size: 23px;
+	}
+	.personal .counter span {
+		min-width: 64px;
+	}
+	.personal .counter {
+		font-size: 12px;
 	}
 }

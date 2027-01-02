@@ -3,7 +3,6 @@ const PROJECTS = [
 		name: 'Aptets',
 		description: 'An editor built for spec-driven development.',
 		url: 'https://aptets.com/',
-		nowrap: true,
 	},
 	{
 		name: 'Simple Retro',
@@ -40,10 +39,7 @@ export default function Projects() {
 			</h4>
 			<ul className='space-y-2 text-sm font-mono'>
 				{PROJECTS.map((project) => (
-					<li
-						key={project.name}
-						className={project.nowrap ? 'whitespace-nowrap' : undefined}
-					>
+					<li key={project.name}>
 						<a
 							href={project.url}
 							target='_blank'

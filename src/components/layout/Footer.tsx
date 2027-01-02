@@ -5,7 +5,7 @@ export default function Footer() {
 				<span>&copy; {new Date().getFullYear()} James Wu</span>
 				<a
 					href='#'
-					className='transition-colors hover:text-foreground'
+					className='inline-flex min-h-11 items-center transition-colors hover:text-foreground sm:min-h-0'
 					onClick={(e) => {
 						e.preventDefault();
 						window.scrollTo({ top: 0, behavior: 'smooth' });

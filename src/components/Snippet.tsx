@@ -13,9 +13,10 @@ export function Snippet({ title, children }: SnippetProps) {
 		<div className="my-2 overflow-hidden rounded-md border border-border bg-background">
 			<button
 				type="button"
+				aria-expanded={open}
 				onClick={() => setOpen(!open)}
 				className={cn(
-					'flex w-full cursor-pointer items-center justify-between border-0 bg-background px-4 py-3 text-left',
+					'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 border-0 bg-background px-4 py-3 text-left',
 					'font-mono text-xs font-medium tracking-wide text-inherit',
 					'transition-colors hover:bg-gray-50',
 					'outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 focus-visible:ring-inset'

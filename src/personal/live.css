@@ -5,34 +5,28 @@
 	gap: clamp(30px, 5vw, 72px);
 	align-items: start;
 }
-.personal .live-layout aside {
-	position: sticky;
-	top: 24px;
+@media (min-height: 661px) and (min-width: 821px) {
+	.personal .live-layout aside {
+		position: sticky;
+		top: 24px;
+	}
 }
 .personal .live-layout h1 {
 	font-size: clamp(38px, 4.5vw, 52px);
 	margin-bottom: 12px;
 }
-.personal .live-time,
+.personal .draft-state,
 .personal .live-stats,
-.personal .live-stats span,
 .personal .workout-settings summary {
 	display: flex;
 	align-items: center;
 	gap: 9px;
 }
-.personal .live-time time {
-	font-weight: 600;
-	font-size: 21px;
-	letter-spacing: -0.04em;
+.personal .draft-state svg {
+	color: #247255;
+	stroke-width: 2.5;
 }
-.personal .live-time i {
-	width: 8px;
-	height: 8px;
-	background: #288461;
-	border-radius: 50%;
-}
-.personal .live-time span,
+.personal .draft-state,
 .personal .log-tip,
 .personal .previous {
 	font-size: 13px;
@@ -92,14 +86,28 @@
 }
 .personal .set-row {
 	display: grid;
-	grid-template-columns: 34px 1fr 1fr 40px;
+	grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr);
 	gap: 10px;
 	align-items: center;
 	margin: 10px 0;
 	text-align: center;
 }
 .personal .live .set-row {
-	grid-template-columns: 34px 1fr 1fr 48px 40px;
+	grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 50px;
+}
+/* Reserve the left edge for removal so the log button never moves. */
+.personal .exercise.multiple .set-row {
+	padding-left: 38px;
+	position: relative;
+}
+.personal .set-row .icon-btn {
+	position: absolute;
+	left: -9px;
+	height: 44px;
+}
+.personal .set-row,
+.personal .add-set {
+	scroll-margin-block: 24px 116px;
 }
 .personal .labels {
 	font-size: 13px;
@@ -119,7 +127,7 @@
 	color: #51627c;
 	background: #edf1f8;
 	border-radius: 12px;
-	height: 48px;
+	height: 50px;
 }
 .personal .check-set svg {
 	width: 24px;
@@ -194,18 +202,31 @@
 	font-size: 23px;
 	display: block;
 }
+.personal .run-time {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+}
 @media (max-width: 820px) {
 	.personal .live-layout,
 	.personal .run-layout {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 18px;
 	}
-	.personal .live-layout aside {
-		position: static;
-	}
 	.personal .live-layout h1 {
 		font-size: 33px;
-		margin-bottom: 5px;
+		margin-bottom: -3px;
+	}
+	.personal .workout-title {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+	.personal .draft-state {
+		gap: 4px;
+		font-size: 12px;
 	}
 	.personal .workout-settings {
 		margin: 8px 0;
@@ -216,38 +237,41 @@
 		margin-bottom: 14px;
 	}
 	.personal .set-row {
-		grid-template-columns: 22px 1fr 1fr 28px;
-		gap: 6px;
-	}
-	.personal .set-row .icon-btn {
-		width: 28px;
+		grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr);
+		gap: 8px;
 	}
 	.personal .live .set-row {
-		grid-template-columns: 22px 1fr 1fr 46px 28px;
+		grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 50px;
 	}
 	.personal .set-row.labels {
 		font-size: 12px;
 		margin: 5px 0;
 	}
 	.personal .live-stats {
-		gap: 12px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0;
+		font-size: 13px;
 	}
-	.personal .live-stats span {
-		gap: 4px;
+	.personal .live-stats strong {
+		font-size: 16px;
 	}
-	.personal .live-stats span:last-child:not(:nth-child(2)) {
-		display: none;
+	.personal .run-figures {
+		padding: 16px;
 	}
 	.personal .workout-actions .spread {
 		gap: 10px;
 	}
 	.personal .workout-actions .primary {
-		min-width: 100px;
+		min-width: 40%;
 		font-size: 15px;
 	}
 	.personal .workout-actions .spread:has(p) {
 		flex-wrap: wrap;
 		justify-content: flex-end;
+	}
+	.personal .workout-actions .spread:has(p) button {
+		flex: 1;
 	}
 	.personal .workout-actions .spread p {
 		width: 100%;
@@ -257,6 +281,14 @@
 	}
 	.personal .session-page fieldset {
 		padding-bottom: 0;
+	}
+}
+@media (max-width: 365px) {
+	.personal .set-row {
+		gap: 5px;
+	}
+	.personal .set-row.labels {
+		font-size: 11px;
 	}
 }
 @media (prefers-reduced-motion: no-preference) {

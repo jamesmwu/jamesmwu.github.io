@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
 	Camera,
 	Check,
 	Clock3,
 	Heart,
+	ListChecks,
+	ListOrdered,
 	Minus,
 	Pencil,
 	Plus,
@@ -70,6 +72,8 @@ function Cook({
 	const ingredients = lines(r.ingredients),
 		steps = lines(r.steps);
 	const [step, setStep] = useState(0);
+	const list = useRef<HTMLElement>(null);
+	const method = useRef<HTMLElement>(null);
 	return (
 		<article className="cook-page">
 			<div className="recipe-title">
@@ -84,7 +88,7 @@ function Cook({
 			</div>
 			{r.photo && <img src={r.photo} className="dish" alt="" />}
 			<div className="cook-grid">
-				<section>
+				<section ref={list}>
 					<div className="spread">
 						<h3>Ingredients</h3>
 						{ingredients.length > 0 && (
@@ -121,7 +125,7 @@ function Cook({
 						<p className="muted">No ingredients recorded.</p>
 					)}
 				</section>
-				<section>
+				<section ref={method}>
 					<div className="spread">
 						<h3>Method</h3>
 						{steps.length > 0 && (
@@ -144,6 +148,30 @@ function Cook({
 					{!steps.length && <p className="muted">No steps recorded.</p>}
 				</section>
 			</div>
+			{ingredients.length > 0 &&
+				steps.length > 0 &&
+				ingredients.length + steps.length > 6 && (
+					<nav className="cook-jump" aria-label="Jump to recipe section">
+						<button onClick={() => list.current?.scrollIntoView()}>
+							<ListChecks /> Ingredients
+						</button>
+						<button
+							onClick={() => {
+								const next =
+									step > 0 &&
+									method.current?.querySelector(
+										'.instruction[aria-pressed="false"]',
+									);
+								(next || method.current)?.scrollIntoView();
+							}}
+						>
+							<ListOrdered />{' '}
+							{step > 0 && step < steps.length
+								? 'Step ' + (step + 1) + ' of ' + steps.length
+								: 'Method'}
+						</button>
+					</nav>
+				)}
 		</article>
 	);
 }

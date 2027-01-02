@@ -96,13 +96,27 @@ export function previousLifts(name: string, history: Session[]) {
 	}
 }
 
-export function duration(seconds: number) {
-	const mins = Math.floor(seconds / 60);
-	return [
-		...(mins >= 60 ? [Math.floor(mins / 60)] : []),
-		mins % 60,
-		seconds % 60,
-	]
-		.map((n) => String(n).padStart(2, '0'))
-		.join(':');
+// Older runs may have either minutes:seconds or hours:minutes:seconds.
+export function runFields(time = '') {
+	const [seconds = '', minutes = '', hours = ''] = time.split(':').reverse();
+	return { hours, minutes, seconds };
+}
+
+export function runTime({
+	hours,
+	minutes,
+	seconds,
+}: ReturnType<typeof runFields>) {
+	const h = Number(hours),
+		m = Number(minutes),
+		s = Number(seconds);
+	if (
+		![h, m, s].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+		s >= 60 ||
+		(h && m >= 60) ||
+		!(h || m || s)
+	)
+		return '';
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return (h ? h + ':' : '') + pad(m) + ':' + pad(s);
 }

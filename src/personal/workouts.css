@@ -9,8 +9,12 @@
 	border: 1px solid var(--line);
 	border-radius: 20px;
 	padding: 20px;
-	position: sticky;
-	top: 24px;
+}
+@media (min-height: 661px) and (min-width: 781px) {
+	.personal .calendar {
+		position: sticky;
+		top: 24px;
+	}
 }
 .personal .calendar h2 {
 	font:
@@ -20,7 +24,7 @@
 }
 .personal .days {
 	display: grid;
-	grid-template-columns: repeat(7, 1fr);
+	grid-template-columns: repeat(7, minmax(0, 1fr));
 	gap: 5px 1px;
 	margin: 18px 0 12px;
 	text-align: center;
@@ -31,6 +35,7 @@
 	margin-bottom: 6px;
 }
 .personal .days button {
+	min-width: 0;
 	position: relative;
 	aspect-ratio: 1;
 	border-radius: 12px;
@@ -209,19 +214,34 @@
 @media (max-width: 780px) {
 	.personal .training {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 32px;
+		gap: 22px;
 	}
 	.personal .calendar {
-		position: static;
-		padding: 12px 14px;
+		padding: 8px 10px 12px;
+	}
+	.personal .calendar .spread {
+		gap: 4px;
 	}
 	.personal .days {
-		margin: 8px 0 4px;
+		margin: 8px -5px 4px;
 		row-gap: 1px;
 	}
 	.personal .days button {
 		aspect-ratio: auto;
-		min-height: 40px;
+		min-height: 44px;
+	}
+	.personal .journal-head {
+		padding-bottom: 8px;
+		min-height: 44px;
+	}
+	.personal .journal-head button {
+		flex: none;
+	}
+	.personal .session {
+		padding: 16px 0 12px;
+	}
+	.personal .session-head {
+		gap: 10px;
 	}
 	.personal .rest {
 		margin-top: 22px;
@@ -237,6 +257,15 @@
 	}
 	.personal .month-totals strong {
 		font-size: 18px;
+	}
+}
+@media (max-width: 365px) {
+	.personal .calendar {
+		margin-inline: -9px;
+	}
+	.personal .days {
+		margin-inline: -10px;
+		column-gap: 0;
 	}
 }
 

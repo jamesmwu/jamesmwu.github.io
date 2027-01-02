@@ -431,17 +431,6 @@ export function Daily({
 							</button>
 						)}
 					</div>
-					{show &&
-						meals.map((m) => (
-							<a
-								key={m.id}
-								className="meal-row"
-								href={'#fitness/meal?id=' + m.id + '&date=' + date}
-							>
-								{m.title}
-								<span>{m.value} kcal</span>
-							</a>
-						))}
 				</div>
 				<div>
 					<h3>
@@ -469,6 +458,17 @@ export function Daily({
 					</div>
 				</div>
 			</div>
+			{show &&
+				meals.map((m) => (
+					<a
+						key={m.id}
+						className="meal-row"
+						href={'#fitness/meal?id=' + m.id + '&date=' + date}
+					>
+						{m.title}
+						<span>{m.value} kcal</span>
+					</a>
+				))}
 		</section>
 	);
 }

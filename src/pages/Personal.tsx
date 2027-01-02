@@ -45,9 +45,15 @@ export default function Personal({
 				{active.draft &&
 					!home &&
 					(section === 'recipes' || (nested && path[0] !== 'live')) && (
-						<a className="resume-link" href="#fitness/live">
+						<a
+							className="resume-link"
+							href="#fitness/live"
+							aria-label="Resume workout"
+						>
 							<i />
-							Resume workout
+							<span>
+								Resume<span> workout</span>
+							</span>
 						</a>
 					)}
 				<button

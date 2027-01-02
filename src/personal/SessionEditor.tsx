@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Plus, Timer, Trash2, X } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Check, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import { dateLabel, pace, volume, type Session } from './model';
 import {
 	addRow,
 	blankExercise,
 	completedSets,
-	duration,
 	openWorkout,
 	previousLifts,
+	runFields,
+	runTime,
 	toSession,
 	type Exercise,
 	type SetRow,
@@ -24,15 +26,6 @@ type Props = {
 	close: () => void;
 	persist: (s: Session, remove?: boolean) => void;
 };
-
-function Time({ since }: { since: number }) {
-	const [now, setNow] = useState(Date.now);
-	useEffect(() => {
-		const id = setInterval(() => setNow(Date.now()), 1000);
-		return () => clearInterval(id);
-	}, []);
-	return <time>{duration(Math.max(0, Math.floor((now - since) / 1000)))}</time>;
-}
 
 function ExerciseCard({
 	group,
@@ -72,11 +65,22 @@ function ExerciseCard({
 		update(i, { loggedAt: row.loggedAt ? null : Date.now() });
 	}
 	return (
-		<section className="exercise" ref={ref}>
+		<section
+			className={sets.length > 1 ? 'exercise multiple' : 'exercise'}
+			ref={ref}
+		>
 			<div className="exercise-name">
 				<input
 					aria-label={'Exercise ' + (index + 1)}
 					placeholder="Exercise name"
+					enterKeyHint="next"
+					onKeyDown={(e) => {
+						if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+						e.preventDefault();
+						ref.current
+							?.querySelector<HTMLInputElement>('.set-row input:read-write')
+							?.focus();
+					}}
 					list="exercises"
 					required
 					pattern=".*\S.*"
@@ -138,6 +142,7 @@ function ExerciseCard({
 						type="number"
 						aria-label={'Set ' + (i + 1) + ' weight'}
 						inputMode="decimal"
+						enterKeyHint="next"
 						min="0"
 						step="any"
 						placeholder="—"
@@ -145,11 +150,17 @@ function ExerciseCard({
 						value={row.weight}
 						onFocus={(e) => e.target.select()}
 						onChange={(e) => update(i, { weight: e.target.value })}
+						onKeyDown={(e) => {
+							if (e.key !== 'Enter') return;
+							e.preventDefault();
+							(e.currentTarget.nextElementSibling as HTMLInputElement).focus();
+						}}
 					/>
 					<input
 						type="number"
 						aria-label={'Set ' + (i + 1) + ' reps'}
 						inputMode="numeric"
+						enterKeyHint="done"
 						min="1"
 						required
 						readOnly={!!row.loggedAt}
@@ -157,9 +168,10 @@ function ExerciseCard({
 						onFocus={(e) => e.target.select()}
 						onChange={(e) => update(i, { reps: e.target.value })}
 						onKeyDown={(e) => {
-							if (live && e.key === 'Enter') {
+							if (e.key === 'Enter' && !row.loggedAt) {
 								e.preventDefault();
-								toggle(row, i);
+								e.currentTarget.blur();
+								if (live) toggle(row, i);
 							}
 						}}
 					/>
@@ -237,37 +249,30 @@ export function RunEditor({
 	close,
 }: Props & { editing: boolean }) {
 	const [run, setRun] = useState(session);
+	const [parts, setParts] = useState(() => runFields(session.time));
+	const time = runTime(parts);
+	const secondsOnly = !Number(parts.hours) && !Number(parts.minutes);
+	const timeInputs = [
+		{ key: 'hours', label: 'Hours', max: Number.MAX_SAFE_INTEGER },
+		{
+			key: 'minutes',
+			label: 'Minutes',
+			max: Number(parts.hours) ? 59 : Number.MAX_SAFE_INTEGER,
+		},
+		{ key: 'seconds', label: 'Seconds', max: 59 },
+	] as const;
 	return (
 		<Editor
 			page
 			title={editing ? 'Edit run' : 'Log run'}
 			submit="Save run"
-			onSave={() => persist({ ...run, title: run.title.trim() || 'Run' })}
+			onSave={() => persist({ ...run, time, title: run.title.trim() || 'Run' })}
 			onDelete={editing ? () => persist(session, true) : undefined}
 			onClose={close}
 			busy={busy}
 			error={error}
 		>
 			<div className="run-layout">
-				<div className="fields">
-					<label>
-						Run name (optional)
-						<input
-							value={run.title}
-							onChange={(e) => setRun({ ...run, title: e.target.value })}
-						/>
-					</label>
-					<label>
-						Date
-						<input
-							type="date"
-							required
-							value={run.date}
-							onChange={(e) => setRun({ ...run, date: e.target.value })}
-						/>
-					</label>
-					<LinkField session={run} update={setRun} />
-				</div>
 				<div className="fields run-figures">
 					<div className="session-info">
 						<label>
@@ -293,22 +298,51 @@ export function RunEditor({
 							</select>
 						</label>
 					</div>
-					<label>
-						Duration
-						<input
-							required
-							placeholder="mm:ss or h:mm:ss"
-							pattern="(?![0:]+$)(?:[0-9]+:[0-5][0-9]|[0-9]+:[0-5][0-9]:[0-5][0-9])"
-							value={run.time ?? ''}
-							onChange={(e) => setRun({ ...run, time: e.target.value })}
-						/>
-					</label>
+					<div className="run-time" role="group" aria-label="Run duration">
+						{timeInputs.map(({ key: part, label, max }) => (
+							<label key={part}>
+								{label}
+								<input
+									type="number"
+									inputMode="numeric"
+									placeholder="0"
+									min={part === 'seconds' && secondsOnly ? 1 : 0}
+									max={max}
+									required={part === 'seconds' && secondsOnly}
+									value={parts[part]}
+									onFocus={(e) => e.target.select()}
+									onChange={(e) =>
+										setParts({ ...parts, [part]: e.target.value })
+									}
+								/>
+							</label>
+						))}
+					</div>
 					<p>
 						Average pace{' '}
 						<strong>
-							{pace(run.time, run.distance)} /{run.unit}
+							{pace(time, run.distance)} /{run.unit}
 						</strong>
 					</p>
+				</div>
+				<div className="fields">
+					<label>
+						Date
+						<input
+							type="date"
+							required
+							value={run.date}
+							onChange={(e) => setRun({ ...run, date: e.target.value })}
+						/>
+					</label>
+					<label>
+						Run name (optional)
+						<input
+							value={run.title}
+							onChange={(e) => setRun({ ...run, title: e.target.value })}
+						/>
+					</label>
+					<LinkField session={run} update={setRun} />
 				</div>
 			</div>
 		</Editor>
@@ -332,7 +366,16 @@ export default function SessionEditor({
 	const { session: s, groups } = draft;
 	const form = useRef<HTMLFormElement>(null);
 	const completed = completedSets(draft);
-	const since = Math.max(0, ...completed.map((r) => r.loggedAt!));
+	// Return to the working set after reopening the page mid-session.
+	useLayoutEffect(() => {
+		if (!live) return;
+		const logged = form.current?.querySelectorAll('.logged');
+		if (logged?.length)
+			logged[logged.length - 1].scrollIntoView({
+				block: 'nearest',
+				behavior: 'instant',
+			});
+	}, [live]);
 	const remaining =
 		groups.reduce((n, g) => n + g.sets.length, 0) - completed.length;
 	const total = volume(toSession(draft, live).lifts);
@@ -390,18 +433,17 @@ export default function SessionEditor({
 			<fieldset disabled={busy}>
 				<div className="live-layout">
 					<aside>
-						<h1>{live ? 'Workout' : 'Edit workout'}</h1>
-						{live && (
-							<div className="live-time">
-								<i />
-								<Time since={s.created} />
-								<span>
+						<div className="workout-title">
+							<h1>{live ? 'Workout' : 'Edit workout'}</h1>
+							{live && (
+								<span className="draft-state" role="status">
+									{active.durable && <Check />}
 									{active.durable
 										? 'Saved on this device'
 										: 'Device storage unavailable'}
 								</span>
-							</div>
-						)}
+							)}
+						</div>
 						<details className="workout-settings" open={!live}>
 							<summary>
 								{s.title || (s.date ? dateLabel(s.date) : 'Choose date')} ·{' '}
@@ -483,13 +525,15 @@ export default function SessionEditor({
 							className="add-exercise"
 							type="button"
 							onClick={() => {
-								update({ groups: [...groups, blankExercise()] });
-								requestAnimationFrame(() =>
-									form.current
-										?.querySelectorAll<HTMLInputElement>('.exercise-name input')
-										.item(groups.length)
-										?.focus(),
+								// iOS opens the keyboard only while this tap is still active.
+								flushSync(() =>
+									update({ groups: [...groups, blankExercise()] }),
 								);
+								const input = form.current
+									?.querySelectorAll<HTMLInputElement>('.exercise-name input')
+									.item(groups.length);
+								input?.focus({ preventScroll: true });
+								input?.scrollIntoView({ block: 'center', behavior: 'instant' });
 							}}
 						>
 							<Plus />
@@ -553,19 +597,14 @@ export default function SessionEditor({
 				) : (
 					<div className="spread">
 						{live ? (
-							<div className="live-stats">
+							<div className="live-stats" role="status">
 								<strong>
-									{completed.length} {completed.length === 1 ? 'set' : 'sets'}
+									{completed.length} {completed.length === 1 ? 'set' : 'sets'}{' '}
+									logged
 								</strong>
-								{!!since && (
-									<span>
-										<Timer />
-										Rest <Time since={since} />
-									</span>
-								)}
 								{!!total && (
 									<span>
-										{total.toLocaleString()} {s.unit}
+										{total.toLocaleString()} {s.unit} lifted
 									</span>
 								)}
 							</div>
