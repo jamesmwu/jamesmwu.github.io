@@ -11,15 +11,7 @@ import Projects from '@/components/sections/Projects';
 import About from '@/components/sections/About';
 import Directory from '@/components/sections/Directory';
 
-export default function Home({
-	skipIntro = false,
-	showWorldButton = false,
-	onOpenWorld,
-}: {
-	skipIntro?: boolean;
-	showWorldButton?: boolean;
-	onOpenWorld?: () => void;
-}) {
+export default function Home({ skipIntro = false }) {
 	const { message, clearMessage } = useAuth();
 	const [showIntro, setShowIntro] = useState(!skipIntro);
 	const [contentVisible, setContentVisible] = useState(skipIntro);
@@ -49,10 +41,7 @@ export default function Home({
 							actions={
 								contentVisible ? (
 									<div className="site-chrome-wrap">
-										<SiteChrome
-											showWorldButton={showWorldButton}
-											onOpenWorld={onOpenWorld ?? (() => undefined)}
-										/>
+										<SiteChrome />
 										{message && (
 											<button
 												type="button"

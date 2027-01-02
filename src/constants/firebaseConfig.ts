@@ -1,7 +1,5 @@
 /**
  * Firebase web app config for the wujames-world project.
- * This is public client config. Private world data stays in Firestore,
- * locked behind Auth security rules.
  */
 export const firebaseConfig = {
 	apiKey: 'AIzaSyAX1iap97eQi9zpI9f-pDkqW6ZeRn9Df8o',

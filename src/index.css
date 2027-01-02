@@ -150,12 +150,4 @@
 		border-radius: 10px;
 		cursor: pointer;
 	}
-
-	.world-loading {
-		display: grid;
-		place-items: center;
-		height: 100dvh;
-		color: #344575;
-		background: #ecf4ff;
-	}
 }

@@ -1,0 +1,210 @@
+.personal {
+	max-width: 680px;
+	margin: auto;
+	padding: clamp(24px, 6vw, 64px) 20px 80px;
+	overflow-wrap: anywhere;
+	color: #20242c;
+}
+.personal :is(header, nav, .heading, .inline, .goal, footer, .switch) {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+.personal header,
+.personal .heading {
+	justify-content: space-between;
+}
+.personal a,
+.personal button {
+	color: #245bcc;
+	cursor: pointer;
+	font-size: 14px;
+	text-decoration: none;
+	min-height: 40px;
+	display: inline-flex;
+	align-items: center;
+}
+.personal button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.personal nav {
+	gap: 24px;
+	border-bottom: 1px solid #ddd;
+	margin: 28px 0 36px;
+}
+.personal nav a {
+	color: #626873;
+	padding: 10px 0;
+	border-bottom: 2px solid transparent;
+}
+.personal nav [aria-current] {
+	color: #245bcc;
+	border-color: currentColor;
+}
+.personal h1 {
+	font-size: 28px;
+	font-weight: 600;
+	letter-spacing: -0.04em;
+}
+.personal .heading,
+.personal dialog h1 {
+	margin-bottom: 22px;
+}
+.personal .primary {
+	background: #245bcc;
+	color: white;
+	padding: 0 16px;
+	border-radius: 10px;
+	font-weight: 500;
+	justify-content: center;
+}
+.personal .primary:hover {
+	background: #1748a9;
+}
+.personal p {
+	white-space: pre-wrap;
+	line-height: 1.75;
+	margin: 8px 0;
+}
+.personal .empty {
+	color: #686e78;
+	margin-top: 36px;
+}
+.personal details,
+.personal .goal {
+	border-bottom: 1px solid #e6e8ed;
+}
+.personal summary {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-weight: 500;
+	padding: 18px 0;
+	cursor: pointer;
+}
+.personal small,
+.personal h2 {
+	display: block;
+	font: 13px var(--font-mono);
+	color: #616873;
+	margin-bottom: 6px;
+}
+.personal h2 {
+	margin-top: 22px;
+}
+.personal summary:after {
+	content: '+';
+	color: #636975;
+	font-size: 20px;
+}
+.personal details[open] summary:after {
+	content: '−';
+}
+.personal summary:hover,
+.personal .goal button:hover {
+	color: #245bcc;
+}
+.personal .goal button {
+	flex: 1;
+	min-width: 0;
+	text-align: left;
+	color: inherit;
+	font-size: 16px;
+	padding: 14px 0;
+	display: block;
+}
+.personal .goal input {
+	width: 20px;
+	height: 20px;
+	accent-color: #245bcc;
+	cursor: pointer;
+}
+.personal :checked + button {
+	text-decoration: line-through;
+	color: #707680;
+}
+.personal dialog {
+	margin: auto;
+	width: min(540px, 96vw);
+	max-height: 92dvh;
+	border-radius: 18px;
+	padding: clamp(16px, 4vw, 30px);
+	color: inherit;
+}
+.personal dialog::backdrop {
+	background: #121c354d;
+}
+.personal fieldset,
+.personal .lift {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
+}
+.personal label {
+	font-size: 13px;
+	font-weight: 500;
+	color: #505762;
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+	flex: 1;
+}
+.personal :is(input:not([type='checkbox']), textarea, select) {
+	border: 1px solid #d7dbe3;
+	border-radius: 9px;
+	padding: 10px;
+	width: 100%;
+	min-width: 0;
+	font: 400 16px/1.45 var(--font-sans);
+	color: #151922;
+	outline-color: #245bcc;
+}
+.personal textarea {
+	resize: vertical;
+}
+.personal .switch {
+	background: #f1f3f7;
+	border-radius: 12px;
+	padding: 4px;
+	gap: 0;
+}
+.personal .switch button {
+	flex: 1;
+	justify-content: center;
+	color: #5a606c;
+}
+.personal [aria-pressed='true'] {
+	background: white;
+	border-radius: 9px;
+	box-shadow: 0 1px 4px #0001;
+}
+.personal .lift {
+	grid-template-columns: 1fr 1fr 1.6fr auto;
+	align-items: end;
+	gap: 8px;
+	text-transform: capitalize;
+	border-top: 1px solid #eee;
+	padding-top: 14px;
+}
+.personal .lift label:first-child {
+	grid-column: 1/-1;
+}
+.personal .lift button {
+	font-size: 22px;
+	width: 28px;
+	justify-content: center;
+}
+.personal footer {
+	justify-content: flex-end;
+	gap: 22px;
+	padding: 12px 0;
+}
+.personal .delete,
+.personal [role='alert'] {
+	color: #b42b32;
+	margin-right: auto;
+}
+.personal form.inline {
+	margin-bottom: 16px;
+}

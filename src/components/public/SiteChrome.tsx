@@ -23,28 +23,32 @@ function GoogleMark() {
 	);
 }
 
-export function SiteChrome({
-	showWorldButton,
-	onOpenWorld,
-}: {
-	showWorldButton: boolean;
-	onOpenWorld: () => void;
-}) {
+export function SiteChrome() {
 	const { isOwner, signIn, signOutOwner } = useAuth();
 
 	return (
 		<div className="site-chrome">
-			{showWorldButton && (
-				<button type="button" className="site-chrome-btn" onClick={onOpenWorld}>
-					World
-				</button>
-			)}
 			{isOwner ? (
-				<button type="button" className="site-chrome-btn muted" onClick={() => void signOutOwner()}>
-					Sign out
-				</button>
+				<>
+					{!location.hash.match(/^#(recipes|workouts|goals)$/) && (
+						<a className="site-chrome-btn" href="#recipes">
+							Personal
+						</a>
+					)}
+					<button
+						type="button"
+						className="site-chrome-btn muted"
+						onClick={() => void signOutOwner()}
+					>
+						Sign out
+					</button>
+				</>
 			) : (
-				<button type="button" className="site-chrome-btn" onClick={() => void signIn()}>
+				<button
+					type="button"
+					className="site-chrome-btn"
+					onClick={() => void signIn()}
+				>
 					<GoogleMark />
 					Sign in
 				</button>

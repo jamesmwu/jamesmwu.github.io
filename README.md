@@ -14,17 +14,6 @@ Open [http://localhost:5173](http://localhost:5173) to view it in your browser.
 The page will reload when you make changes.\
 You may also see any lint errors in the console.
 
-Local world preview (starts empty, changes last until reload):
-
-```
-npm run dev
-```
-
-Then open [http://localhost:5173/?demo=1](http://localhost:5173/?demo=1).
-
-Firebase client config lives in `src/constants/firebaseConfig.ts`. Personal world
-data belongs in Cloud Firestore, never in this repository.
-
 ### `npm run deploy`
 
 Publishes the app to GitHub Pages. First run `npm run build` to create the
